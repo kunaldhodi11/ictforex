@@ -60,7 +60,7 @@ function queueLiveCandle(price,timestamp){
   state.liveFrame=null;
   if(!state.candleSeries||!state.pendingLiveCandle)return;
   const candle=state.pendingLiveCandle;state.pendingLiveCandle=null;
-  try{state.candleSeries.update(candle);if(state.lastPriceLine)state.lastPriceLine.applyOptions({price:candle.close);scheduleChartOverlayRedraw()}catch(e){}
+  try{state.candleSeries.update(candle);if(state.lastPriceLine)state.lastPriceLine.applyOptions({price:candle.close});scheduleChartOverlayRedraw()}catch(e){}
  });
 }
 function setupAlertKey(r){return [state.market,state.tf,r.side,r.type,r.time,Number(r.entry).toFixed(3)].join('|')}
