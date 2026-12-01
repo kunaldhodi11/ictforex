@@ -517,7 +517,7 @@ function updateChartAnalysisSummary(best){
 }
 function drawChart(bars,results){
  initChart();if(!state.candleSeries)return;
- const data=bars.map(x=>({time:candleEpochSeconds(x),open:x.open,high:x.high,low:x.low,close:x.close,isOpen:!!x.isOpen})).filter(x=>Number.isFinite(x.time)&&[x.open,x.high,x.low,x.close].every(Number.isFinite)).sort((a,b)=>a.time-b.time);
+ const normalized=bars.map(x=>({time:candleEpochSeconds(x),open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close),isOpen:!!x.isOpen})).filter(x=>Number.isFinite(x.time)&&[x.open,x.high,x.low,x.close].every(Number.isFinite)&&x.high>=Math.max(x.open,x.close)&&x.low<=Math.min(x.open,x.close)&&x.high>=x.low).sort((a,b)=>a.time-b.time);\n  // Provider responses can contain duplicate timestamps; deduplicate before passing bars to Lightweight Charts.\n  const byTime=new Map();normalized.forEach(bar=>byTime.set(bar.time,bar));const data=Array.from(byTime.values());
  if(!data.length)return;
  const clean=data.map(({isOpen,...bar})=>bar),scale=state.chart.timeScale();
  if(!state.chartHasData){
