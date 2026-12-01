@@ -6,7 +6,7 @@ function updateChartClock(){const el=$('chartClock');if(!el)return;el.textConten
 function timeframeSeconds(tf){return ({'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400})[tf]||60}
 function istTime(seconds){return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(seconds*1000))}
 function updateCandleTimer(){const el=$('candleTimer');if(!el)return;const now=Math.floor(Date.now()/1000),duration=timeframeSeconds(state.tf),start=Math.floor(now/duration)*duration,end=start+duration,left=end-now;el.textContent=state.tf.toUpperCase()+' · '+istTime(start)+'–'+istTime(end)+' IST · closes in '+String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');el.title='Current '+state.tf+' candle start and close times in India Standard Time';}
-const state={market:'XAUUSD',tf:'1m',symbol:null,scan:[],timer:null,chart:null,candleSeries:null,lines:[],hub:null,subscribedSymbol:null,liveCandle:null,chartHasData:false,chartLastTime:null,pendingLiveCandle:null,liveFrame:null,lastPriceLine:null,lastTickAt:0,alertsEnabled:false,alerted:new Set(),overlay:null,chartZones:[],overlayFrame:null,scanning:false,scanRequested:false,xray:null,lastLivePrice:null,lastTickDirection:'WAITING',lastFlowAt:0,flowEvents:[],tickUiFrame:null,pendingTickUiPrice:null};
+const state={market:'XAUUSD',tf:'1m',symbol:null,scan:[],timer:null,chart:null,candleSeries:null,lines:[],hub:null,subscribedSymbol:null,liveCandle:null,chartHasData:false,chartLastTime:null,pendingLiveCandle:null,liveFrame:null,lastPriceLine:null,lastTickAt:0,alertsEnabled:false,alerted:new Set(),overlay:null,chartZones:[],overlayFrame:null,overlayTimer:null,scanning:false,scanRequested:false,xray:null,lastLivePrice:null,lastTickDirection:'WAITING',lastFlowAt:0,flowEvents:[],tickUiFrame:null,pendingTickUiPrice:null};
 const candidates={XAUUSD:['XAUUSD','GOLD'],NAS100:['NAS100','US100','USTEC','NASDAQ100','NDX100','NQ100','NAS100.cash']};
 async function get(url, timeoutMs = 10000) {
  const controller = new AbortController();
@@ -483,19 +483,28 @@ function ensureChartLibrary(){
 }
 function redrawChartOverlays(){
  if(!state.overlay||!state.candleSeries)return;
- state.overlay.replaceChildren();
+ const fragment=document.createDocumentFragment();
  state.chartZones.forEach((item,i)=>{
   const top=state.candleSeries.priceToCoordinate(Math.max(...item.zone)),bottom=state.candleSeries.priceToCoordinate(Math.min(...item.zone));
   if(top===null||bottom===null||!Number.isFinite(top)||!Number.isFinite(bottom))return;
   const band=document.createElement('div');band.className='chart-zone '+item.side+(item.kind==='fvg'?' chart-fvg-zone':'');
   band.style.top=Math.min(top,bottom)+'px';band.style.height=Math.max(3,Math.abs(bottom-top))+'px';
   band.style.opacity=String(item.kind==='fvg'?.32:Math.max(.48,.82-i*.04));
-  const label=document.createElement('span');label.textContent=item.label;band.appendChild(label);state.overlay.appendChild(band);
+  const label=document.createElement('span');label.textContent=item.label;band.appendChild(label);fragment.appendChild(band);
  });
+ state.overlay.replaceChildren(fragment);
 }
 function scheduleChartOverlayRedraw(){
- if(state.overlayFrame!==null)return;
- state.overlayFrame=requestAnimationFrame(()=>{state.overlayFrame=null;redrawChartOverlays()});
+ // Live ticks can arrive faster than the eye can track. Cap expensive DOM overlay
+ // rebuilds while keeping the candle series itself on the animation-frame path.
+ if(state.overlayFrame!==null||state.overlayTimer!==null)return;
+ state.overlayTimer=setTimeout(()=>{
+  state.overlayTimer=null;
+  state.overlayFrame=requestAnimationFrame(()=>{
+   state.overlayFrame=null;
+   redrawChartOverlays();
+  });
+ },100);
 }
 function initChart(){
  if(state.chart||!window.LightweightCharts)return;
