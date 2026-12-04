@@ -593,13 +593,13 @@ function updateSimpleOverview(data){
  const direction=low.includes('bull')?'BULLISH':low.includes('bear')?'BEARISH':'SIDEWAYS / UNCLEAR';
  biasEl.textContent=direction;
  biasEl.className='simple-bias '+(direction==='BULLISH'?'bullish':direction==='BEARISH'?'bearish':'neutral');
- if(direction==='BULLISH')explanation.textContent='Buyers currently have the stronger candle-based direction. This is a market bias, not a promise that price will rise.';
- else if(direction==='BEARISH')explanation.textContent='Sellers currently have the stronger candle-based direction. This is a market bias, not a promise that price will fall.';
- else explanation.textContent='There is no clear confirmed direction right now. It is okay to wait instead of forcing a trade.';
+ if(direction==='BULLISH')explanation.textContent='Buyers currently look stronger. Buyers ki strength zyada dikh rahi hai; iska matlab price rise guaranteed nahi hai.';
+ else if(direction==='BEARISH')explanation.textContent='Sellers currently look stronger. Sellers ki strength zyada dikh rahi hai; iska matlab price fall guaranteed nahi hai.';
+ else explanation.textContent='There is no clear direction right now. Abhi market ki direction clear nahi hai, isliye trade force karne ke bajay wait karein.';
  const results=data.analysis.results||[],best=results[0];
- situation.textContent=direction==='BULLISH'?'Price structure leans upward':direction==='BEARISH'?'Price structure leans downward':'The market is mixed or waiting';
- setupEl.textContent=best?(best.side.toUpperCase()+' plan detected · '+best.rr+' risk/reward'):'No confirmed trade plan';
- next.textContent=best?'Review entry, stop and target before deciding':'Wait for stronger confirmation';
+ situation.textContent=direction==='BULLISH'?'Price structure leans upward · Price upar ki taraf lean kar raha hai':direction==='BEARISH'?'Price structure leans downward · Price neeche ki taraf lean kar raha hai':'Market is mixed · Market abhi clear nahi hai';
+ setupEl.textContent=best?(best.side.toUpperCase()+' plan detected · '+best.rr+' risk/reward'):'No confirmed trade plan · Abhi valid setup nahi mila';
+ next.textContent=best?'Review entry, stop and target · Entry, SL aur target check karein':'Wait for confirmation · Confirmation ka wait karein';
 }
 function render(data){
  state.lastData=data;
