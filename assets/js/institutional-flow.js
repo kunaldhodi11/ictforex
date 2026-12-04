@@ -601,6 +601,20 @@ function updateSimpleOverview(data){
  setupEl.textContent=best?(best.side.toUpperCase()+' plan detected · '+best.rr+' risk/reward'):'No confirmed trade plan · Abhi valid setup nahi mila';
  next.textContent=best?'Review entry, stop and target · Entry, SL aur target check karein':'Wait for confirmation · Confirmation ka wait karein';
 }
+function updateSimpleUnavailable(error){
+ const market=state.market==='XAUUSD'?'GOLD · XAUUSD':'NASDAQ · NAS100';
+ const title=$('simpleMarketTitle'),bias=$('simpleBias'),explanation=$('simpleExplanation'),situation=$('simpleSituation'),setup=$('simpleSetup'),next=$('simpleNextStep');
+ if(title)title.textContent=market;
+ if(bias){bias.textContent='DATA UNAVAILABLE';bias.className='simple-bias neutral'}
+ if(explanation)explanation.textContent='Live market data could not be loaded. Live market data abhi available nahi hai. No direction or trade setup will be shown until the feed responds.';
+ if(situation)situation.textContent='Provider connection failed · Data feed connect nahi hua';
+ if(setup)setup.textContent='No verified setup · Koi confirmed setup nahi';
+ if(next)next.textContent='Use Refresh to retry · Dobara Refresh karein';
+ const status=$('chartAnalysisState'),heading=$('chartAnalysisTitle'),summary=$('chartAnalysisSummary');
+ if(status)status.textContent='DATA UNAVAILABLE';
+ if(heading)heading.textContent='Waiting for market data';
+ if(summary)summary.textContent='The provider did not return a complete scan: '+String(error&&error.message||error||'Unknown error')+'. No placeholder price or signal is being displayed.';
+}
 function render(data){
  state.lastData=data;
  updateSimpleOverview(data);
@@ -656,6 +670,7 @@ async function scan(){
  }catch(e){
   const retryButton=$('refresh');if(retryButton)retryButton.textContent='↻ Retry';
   state.lastData=null;state.lastTickAt=0;state.symbol=null;resetChartForMarket();
+  updateSimpleUnavailable(e);
  $('feedState').textContent='DATA UNAVAILABLE';$('updated').textContent='Scan could not complete';
   const chartStatus=$('chartStatus'),chartFoot=$('chartFoot');
   if(chartStatus)chartStatus.textContent='DATA UNAVAILABLE';
