@@ -321,3 +321,15 @@ footer{border-color:rgba(126,153,181,.13);font-size:9px}
 #tradingview_chart iframe{width:100%!important;height:100%!important;border:0}
 @media(max-width:900px){#tradingview_chart.tradingview-chart-host{height:620px;min-height:560px}}
 @media(max-width:600px){#tradingview_chart.tradingview-chart-host{height:600px;min-height:540px}#tradingview_chart .tradingview-widget-container__widget{min-height:508px}}
+
+/* Mobile chart interaction: preserve vertical page scrolling while keeping chart gestures responsive. */
+#marketChart{overflow:hidden;overscroll-behavior:contain;-webkit-tap-highlight-color:transparent}
+#marketChart canvas{touch-action:pan-y}
+.chart-overlay{contain:layout paint}
+@media(max-width:600px){
+ #marketChart{width:100%;min-width:0;touch-action:pan-y}
+ .chart-panel{min-width:0;overflow:hidden}
+ .chart-panel .panel-head{min-width:0;flex-wrap:wrap;gap:8px}
+ .chart-panel .panel-head>div{min-width:0}
+ .chart-panel .panel-head h3{overflow-wrap:anywhere}
+}
