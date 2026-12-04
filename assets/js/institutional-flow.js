@@ -447,13 +447,20 @@ function renderXray(bars,mtf,results){
  const structureKey=[state.market,state.tf,x.structure,x.brokenLevel].join('|');if(state.lastStructureKey!==structureKey){addXrayEvent(x.breakType==='NONE'?'STRUCTURE CONTEXT':x.breakType,x.note+' · '+x.zone+' · '+x.session,x.breakType.includes('CHOCH')?'warning':'structure');state.lastStructureKey=structureKey;}set('xrayBreakType',x.breakType);set('xrayBreakLevel',x.brokenLevel===null?'—':fmt(x.brokenLevel));set('xrayBreakNote',x.priorTrend+' prior swing sequence · close-confirmed only');$('xrayFoot').textContent='Liquidity event: '+x.liquidityEvent+'. Sweep requires a wick beyond the prior 20-candle range and a completed close back inside; a close beyond the range is labelled acceptance, not a sweep. Pools and structure are candle-derived estimates, not broker order-book data. Sessions use approximate UTC windows.';
 }
 function resetChartForMarket(){
+ // Invalidate pending frames and annotations before switching market/timeframe.
+ if(state.overlayFrame!==null){cancelAnimationFrame(state.overlayFrame);state.overlayFrame=null}
+ if(state.liveFrame!==null){cancelAnimationFrame(state.liveFrame);state.liveFrame=null}
+ if(state.overlayTimer!==null){clearTimeout(state.overlayTimer);state.overlayTimer=null}
+ state.chartZones=[];state.pendingLiveCandle=null;state.liveCandle=null;
+ state.chartHasData=false;state.chartLastTime=null;
+ if(state.overlay)state.overlay.replaceChildren();
  if(!state.chart||!state.candleSeries)return;
  try{state.candleSeries.setData([])}catch(e){}
  state.lines.forEach(line=>{try{state.candleSeries.removePriceLine(line)}catch(e){}});
- state.lines=[];state.chartHasData=false;state.chartLastTime=null;state.liveCandle=null;state.pendingLiveCandle=null;
- if(state.overlay)state.overlay.replaceChildren();
- const title=$('chartTitle');if(title)title.textContent=state.market+' · 1M EXECUTION';
- const status=$('chartStatus');if(status)status.textContent='LOADING '+state.market;
+ state.lines=[];
+ if(state.lastPriceLine){try{state.lastPriceLine.applyOptions({price:0})}catch(e){}}
+ const title=$('chartTitle');if(title)title.textContent=state.market+' · '+state.tf.toUpperCase()+(state.tf==='1m'?' EXECUTION':' CHART');
+ const status=$('chartStatus');if(status)status.textContent='LOADING '+state.market+' · '+state.tf.toUpperCase();
 }
 function ensureChartLibrary(){
  if(window.LightweightCharts)return Promise.resolve(true);
