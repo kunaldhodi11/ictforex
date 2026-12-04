@@ -584,8 +584,26 @@ function drawChart(bars,results){
  if(state.candleSeries.setMarkers)state.candleSeries.setMarkers(markers.sort((a,b)=>a.time-b.time));
  $('chartTitle').textContent=state.market+' · '+state.tf.toUpperCase()+(state.tf==='1m'?' EXECUTION':' CHART');$('chartStatus').textContent=data.length+' '+state.tf.toUpperCase()+' candles · '+(last.isOpen?'CURRENT BAR':'LAST COMPLETED BAR');$('chartFoot').textContent=state.tf==='1m'?(best?'Live 1M ticks update the active OHLC candle. Chart overlays show completed-candle FVGs, confirmed liquidity pools and any closed-candle BOS/CHOCH; trade levels appear only after full setup confirmation.':'Live 1M ticks update the active candle. Structural FVG/liquidity overlays remain visible; no entry signal is shown until sweep, displacement, MSS and MTF confirmation align.'):'Viewing '+state.tf.toUpperCase()+' candles. Live provider ticks update the active candle for the selected timeframe; the countdown shows its IST close time. ICT confirmation continues across multiple timeframes.';updateChartAnalysisSummary(best);
 }
+function updateSimpleOverview(data){
+ const title=$('simpleMarketTitle'),biasEl=$('simpleBias'),explanation=$('simpleExplanation'),situation=$('simpleSituation'),setupEl=$('simpleSetup'),next=$('simpleNextStep');
+ if(!title||!biasEl||!explanation||!situation||!setupEl||!next)return;
+ const market=data.market==='XAUUSD'?'GOLD · XAUUSD':'NASDAQ · NAS100';
+ title.textContent=market;
+ const raw=String(data.analysis.bias||'Unclear'),low=raw.toLowerCase();
+ const direction=low.includes('bull')?'BULLISH':low.includes('bear')?'BEARISH':'SIDEWAYS / UNCLEAR';
+ biasEl.textContent=direction;
+ biasEl.className='simple-bias '+(direction==='BULLISH'?'bullish':direction==='BEARISH'?'bearish':'neutral');
+ if(direction==='BULLISH')explanation.textContent='Buyers currently have the stronger candle-based direction. This is a market bias, not a promise that price will rise.';
+ else if(direction==='BEARISH')explanation.textContent='Sellers currently have the stronger candle-based direction. This is a market bias, not a promise that price will fall.';
+ else explanation.textContent='There is no clear confirmed direction right now. It is okay to wait instead of forcing a trade.';
+ const results=data.analysis.results||[],best=results[0];
+ situation.textContent=direction==='BULLISH'?'Price structure leans upward':direction==='BEARISH'?'Price structure leans downward':'The market is mixed or waiting';
+ setupEl.textContent=best?(best.side.toUpperCase()+' plan detected · '+best.rr+' risk/reward'):'No confirmed trade plan';
+ next.textContent=best?'Review entry, stop and target before deciding':'Wait for stronger confirmation';
+}
 function render(data){
  state.lastData=data;
+ updateSimpleOverview(data);
  const quoteStale=tickIsStale(data.tick),marketClosed=data.tick.marketState==='closed';$('price').textContent=fmt(data.tick.mid);$('change').textContent=(quoteStale||marketClosed||data.tick.dayDiffPercent==null)?'—':(data.tick.dayDiffPercent>0?'+':'')+data.tick.dayDiffPercent.toFixed(2)+'%';$('change').style.color=(data.tick.dayDiffPercent||0)>=0?'var(--green)':'var(--red)';
  $('marketStatus').textContent=data.tick.marketState||'Unknown';$('quoteAge').textContent=age(data.tick.timestamp);$('symbolLabel').textContent=data.symbol;$('setupCount').textContent=data.analysis.results.length;$('structureTf').textContent='MTF';
  $('feedState').textContent=data.tick.marketState==='closed'?'MARKET CLOSED · LAST QUOTE':(tickIsStale(data.tick)?'STALE':'REST SNAPSHOT');$('updated').textContent='Updated '+new Date().toLocaleTimeString();
@@ -648,6 +666,15 @@ async function scan(){
   $('feedNote').textContent='Provider response: '+e.message;$('setupCount').textContent='0';$('price').textContent='—';$('change').textContent='—';$('marketStatus').textContent='Unavailable';
  }finally{state.scanning=false;if(state.scanRequested){state.scanRequested=false;scan()}}
 }
+const modeToggle=$('modeToggle');
+function setTerminalMode(mode){
+ const pro=mode==='pro';
+ document.body.classList.toggle('pro-mode',pro);
+ document.body.classList.toggle('simple-mode',!pro);
+ if(modeToggle){modeToggle.textContent=pro?'Switch to Simple Mode':'Switch to Pro Mode';modeToggle.setAttribute('aria-pressed',String(pro));}
+}
+setTerminalMode('simple');
+if(modeToggle)modeToggle.addEventListener('click',()=>setTerminalMode(document.body.classList.contains('simple-mode')?'pro':'simple'));
 document.querySelectorAll('.market').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.market').forEach(x=>x.classList.remove('active'));btn.classList.add('active');state.market=btn.dataset.market;state.symbol=null;state.lastData=null;state.lastTickAt=0;state.liveCandle=null;state.pendingLiveCandle=null;if(window.loadOfficialTradingViewChart)window.loadOfficialTradingViewChart(state.market,state.tf);resetChartForMarket();scan()}));
 $('timeframe').value=state.tf;$('timeframe').disabled=false;$('timeframe').addEventListener('change',()=>{state.tf=$('timeframe').value;if(window.loadOfficialTradingViewChart)window.loadOfficialTradingViewChart(state.market,state.tf);resetChartForMarket();updateCandleTimer();if(state.lastData)render(state.lastData);else scan()});
 $('refresh').addEventListener('click',()=>{
