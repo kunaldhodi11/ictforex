@@ -333,3 +333,46 @@ footer{border-color:rgba(126,153,181,.13);font-size:9px}
  .chart-panel .panel-head>div{min-width:0}
  .chart-panel .panel-head h3{overflow-wrap:anywhere}
 }
+
+
+/* Beginner-first terminal mode: show the essentials, keep the analysis engine intact. */
+.simple-overview{display:none;margin:0 0 14px;padding:18px 20px;border:1px solid rgba(216,182,108,.24);background:linear-gradient(135deg,rgba(18,32,46,.98),rgba(9,18,29,.98))}
+.simple-overview-head{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.simple-overview-head h2{margin:6px 0 0;font-size:21px;letter-spacing:-.025em}
+.simple-bias{display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.1em;border:1px solid rgba(145,163,184,.3);color:#c4d0dc;background:rgba(145,163,184,.08)}
+.simple-bias.bullish{color:#61e0b1;border-color:rgba(53,214,160,.4);background:rgba(53,214,160,.09)}
+.simple-bias.bearish{color:#ff969d;border-color:rgba(240,120,130,.4);background:rgba(240,120,130,.09)}
+.simple-overview>p{max-width:850px;color:#b5c3d1;font-size:12px;line-height:1.7;margin:12px 0}
+.simple-overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.simple-overview-grid article{min-width:0;padding:12px;border:1px solid rgba(126,153,181,.16);border-radius:9px;background:rgba(4,12,20,.42)}
+.simple-overview-grid small,.simple-overview-grid b{display:block}
+.simple-overview-grid small{font-size:8px;letter-spacing:.12em;color:#8fa3b8}
+.simple-overview-grid b{font-size:12px;line-height:1.5;margin-top:6px;color:#eaf1f8}
+.simple-overview .simple-hint{font-size:9px;color:#8498ad;margin-bottom:0}
+.mode-toggle{background:transparent!important;color:#e4c77f!important;border-color:rgba(216,182,108,.48)!important}
+.simple-mode .simple-overview{display:block}
+.simple-mode .market-radar,
+.simple-mode #tradingview-panel,
+.simple-mode .xray,
+.simple-mode .lower,
+.simple-mode .alert-status,
+.simple-mode .ict-analysis-guide{display:none!important}
+.simple-mode .dual-chart-layout{display:block!important}
+.simple-mode #ict-chart-panel{margin-bottom:14px}
+.simple-mode .board{margin-top:14px}
+.simple-mode .board .section-head .eyebrow,
+.simple-mode .board .section-head p{display:none}
+.simple-mode .board .section-head h2{font-size:20px}
+.simple-mode .setup .score{display:none}
+.simple-mode .setup .muted{line-height:1.55}
+.simple-mode .feed-info{line-height:1.6}
+.pro-mode .simple-overview{display:none!important}
+@media(max-width:650px){
+ .simple-overview{padding:13px}
+ .simple-overview-head h2{font-size:17px}
+ .simple-overview-grid{grid-template-columns:1fr;gap:7px}
+ .simple-overview-grid article{padding:9px}
+ .simple-overview-grid b{font-size:11px}
+ .mode-toggle{grid-column:1/-1}
+ .controls{grid-template-columns:1fr 1fr}
+}
