@@ -482,12 +482,16 @@ function ensureChartLibrary(){
  return state.chartLibraryPromise;
 }
 function redrawChartOverlays(){
- if(!state.overlay||!state.candleSeries)return;
- const fragment=document.createDocumentFragment();
+ if(!state.overlay||!state.candleSeries||!state.chart)return;
+ const fragment=document.createDocumentFragment(),timeScale=state.chart.timeScale(),chartWidth=state.overlay.clientWidth;
  state.chartZones.forEach((item,i)=>{
   const top=state.candleSeries.priceToCoordinate(Math.max(...item.zone)),bottom=state.candleSeries.priceToCoordinate(Math.min(...item.zone));
-  if(top===null||bottom===null||!Number.isFinite(top)||!Number.isFinite(bottom))return;
+  const timeX=Number.isFinite(item.time)?timeScale.timeToCoordinate(item.time):null;
+  if(top===null||bottom===null||timeX===null||!Number.isFinite(top)||!Number.isFinite(bottom)||!Number.isFinite(timeX)||timeX>=chartWidth-56)return;
+  const left=Math.max(0,timeX),rightInset=56,width=Math.max(0,chartWidth-left-rightInset);
+  if(width<2)return;
   const band=document.createElement('div');band.className='chart-zone '+item.side+(item.kind==='fvg'?' chart-fvg-zone':'');
+  band.style.left=left+'px';band.style.right='auto';band.style.width=width+'px';
   band.style.top=Math.min(top,bottom)+'px';band.style.height=Math.max(3,Math.abs(bottom-top))+'px';
   band.style.opacity=String(item.kind==='fvg'?.32:Math.max(.48,.82-i*.04));
   const label=document.createElement('span');label.textContent=item.label;band.appendChild(label);fragment.appendChild(band);
@@ -495,22 +499,19 @@ function redrawChartOverlays(){
  state.overlay.replaceChildren(fragment);
 }
 function scheduleChartOverlayRedraw(){
- // Live ticks can arrive faster than the eye can track. Cap expensive DOM overlay
- // rebuilds while keeping the candle series itself on the animation-frame path.
- if(state.overlayFrame!==null||state.overlayTimer!==null)return;
- state.overlayTimer=setTimeout(()=>{
-  state.overlayTimer=null;
-  state.overlayFrame=requestAnimationFrame(()=>{
-   state.overlayFrame=null;
-   redrawChartOverlays();
-  });
- },100);
+ // Keep overlays on the same animation-frame cadence as chart interactions so
+ // zones remain anchored to their originating candle while panning and zooming.
+ if(state.overlayFrame!==null)return;
+ state.overlayFrame=requestAnimationFrame(()=>{
+  state.overlayFrame=null;
+  redrawChartOverlays();
+ });
 }
 function initChart(){
  if(state.chart||!window.LightweightCharts)return;
  const el=$('marketChart');if(!el)return;
  el.replaceChildren();
- state.chart=LightweightCharts.createChart(el,{width:el.clientWidth,height:el.clientHeight,layout:{background:{color:'#0b1420'},textColor:'#91a2b8'},grid:{vertLines:{color:'#172438'},horzLines:{color:'#172438'}},rightPriceScale:{borderColor:'#25364b'},timeScale:{borderColor:'#25364b',timeVisible:true,secondsVisible:false,rightOffset:6,barSpacing:8,minBarSpacing:3},localization:{timeFormatter:time=>{const seconds=typeof time==='number'?time:Math.floor(Date.UTC(time.year,time.month-1,time.day)/1000);return istTime(seconds)+' IST'}},handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{mouseWheel:true,pinch:true,axisPressedMouseMove:true},kineticScroll:{touch:true,mouse:true},crosshair:{mode:LightweightCharts.CrosshairMode.Normal}});
+ state.chart=LightweightCharts.createChart(el,{width:el.clientWidth,height:el.clientHeight,layout:{background:{color:'#0b1420'},textColor:'#91a2b8'},grid:{vertLines:{color:'#172438'},horzLines:{color:'#172438'}},rightPriceScale:{borderColor:'#25364b'},timeScale:{borderColor:'#25364b',timeVisible:true,secondsVisible:false,rightOffset:6,barSpacing:6,minBarSpacing:2},localization:{timeFormatter:time=>{const seconds=typeof time==='number'?time:Math.floor(Date.UTC(time.year,time.month-1,time.day)/1000);return istTime(seconds)+' IST'}},handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{mouseWheel:true,pinch:true,axisPressedMouseMove:true},kineticScroll:{touch:true,mouse:true},crosshair:{mode:LightweightCharts.CrosshairMode.Normal}});
  state.candleSeries=state.chart.addCandlestickSeries({upColor:'#36d39a',downColor:'#f07878',borderUpColor:'#36d39a',borderDownColor:'#f07878',wickUpColor:'#36d39a',wickDownColor:'#f07878',borderVisible:false});state.lastPriceLine=state.candleSeries.createPriceLine({price:0,title:'LIVE',color:'#d8b66c',lineWidth:1,lineStyle:LightweightCharts.LineStyle.Dashed,axisLabelVisible:true});state.overlay=document.createElement('div');state.overlay.className='chart-overlay';el.appendChild(state.overlay);
  let resizeFrame=null,lastWidth=0,lastHeight=0;new ResizeObserver(()=>{if(resizeFrame!==null)return;resizeFrame=requestAnimationFrame(()=>{resizeFrame=null;const width=Math.round(el.clientWidth),height=Math.round(el.clientHeight);if(!state.chart||width<1||height<1)return;if(width!==lastWidth||height!==lastHeight){lastWidth=width;lastHeight=height;state.chart.applyOptions({width,height})}scheduleChartOverlayRedraw()})}).observe(el);state.chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleChartOverlayRedraw);['wheel','pointerup','touchend'].forEach(type=>el.addEventListener(type,scheduleChartOverlayRedraw,{passive:true}));
 }
@@ -569,8 +570,8 @@ function drawChart(bars,results){
   if(chartXray.ssl!==null)state.lines.push(state.candleSeries.createPriceLine({price:chartXray.ssl,title:'SSL · EQL pool',color:'#d8a85d',lineWidth:1,lineStyle:LightweightCharts.LineStyle.Dotted,axisLabelVisible:true}));
   if(chartXray.brokenLevel!==null)state.lines.push(state.candleSeries.createPriceLine({price:chartXray.brokenLevel,title:chartXray.breakType,color:chartXray.breakSide==='bullish'?'#36d39a':'#f07878',lineWidth:2,lineStyle:LightweightCharts.LineStyle.Solid,axisLabelVisible:true}));
  }
- const zones=chartXray?chartXray.activeZones.slice(-6).map(z=>({zone:[z.low,z.high],side:z.side,label:z.side.toUpperCase()+' FVG · '+z.state,kind:'fvg'})):[];
- const setupZones=results.slice(0,5).map(r=>({zone:r.zone,side:r.side,label:r.type.toUpperCase(),kind:'setup'}));
+ const zones=chartXray?chartXray.activeZones.slice(-6).map(z=>({zone:[z.low,z.high],time:Math.floor(epochMs(z.time)/1000),side:z.side,label:z.side.toUpperCase()+' FVG · '+z.state,kind:'fvg'})).filter(z=>Number.isFinite(z.time)):[];
+ const setupZones=results.slice(0,5).map(r=>({zone:r.zone,time:Math.floor(Date.parse(r.time)/1000),side:r.side,label:r.type.toUpperCase(),kind:'setup'})).filter(z=>Number.isFinite(z.time));
  state.chartZones=[...zones,...setupZones];scheduleChartOverlayRedraw();
  const markers=[];results.slice(0,8).forEach(r=>markers.push({time:Math.floor(Date.parse(r.time)/1000),position:r.side==='bullish'?'belowBar':'aboveBar',color:r.side==='bullish'?'#36d39a':'#f07878',shape:r.side==='bullish'?'arrowUp':'arrowDown',text:r.type.replace(' candidate','').replace('fair value gap','FVG').replace('liquidity sweep','Sweep').replace('order block','OB')}));
  if(state.candleSeries.setMarkers)state.candleSeries.setMarkers(markers.sort((a,b)=>a.time-b.time));
@@ -592,7 +593,7 @@ function render(data){
 }
 async function scanMarket(market){
  const symbol=await resolveSymbol(market),intervals=['1m','5m','15m','1h','4h'];
- const responses=await Promise.all([get(API+'/'+encodeURIComponent(symbol)),...intervals.map(tf=>get(API+'/'+encodeURIComponent(symbol)+'/ohlc?interval='+tf+'&limit='+(tf==='1m'?300:100)).catch(err=>tf==='4h'?{bars:[]}:Promise.reject(err)))]);
+ const responses=await Promise.all([get(API+'/'+encodeURIComponent(symbol)),...intervals.map(tf=>get(API+'/'+encodeURIComponent(symbol)+'/ohlc?interval='+tf+'&limit='+(tf==='1m'?600:200)).catch(err=>tf==='4h'?{bars:[]}:Promise.reject(err)))]);
  const tick=responses[0],mtf={};let selectedBars=[];
  const mtfBars={};
  intervals.forEach((tf,i)=>{const bars=responses[i+1].bars||responses[i+1].data||responses[i+1].candles||[];mtfBars[tf]=bars;if(tf==='1m')selectedBars=bars;try{const a=analyze(bars),x=getMarketXray(a.bars);mtf[tf]={bias:a.bias,structure:x.structure,bars:a.bars.length,xray:x,setups:a.results}}catch(e){mtf[tf]={bias:'Unavailable',structure:'Unavailable',bars:0,xray:null,setups:[]}}});
