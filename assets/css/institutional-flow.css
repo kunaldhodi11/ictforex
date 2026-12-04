@@ -376,3 +376,5 @@ footer{border-color:rgba(126,153,181,.13);font-size:9px}
  .mode-toggle{grid-column:1/-1}
  .controls{grid-template-columns:1fr 1fr}
 }
+
+.simple-mode .pro-only-control{display:none!important}
