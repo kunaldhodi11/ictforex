@@ -12,25 +12,21 @@
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/institutional-flow.css?v=20261205-pro1">
+<link rel="stylesheet" href="/assets/css/institutional-flow.css?v=20261205-pro2">
 <style>
-  /* Clean High-Retention Terminal Overrides */
   .top-nav-wrap { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid rgba(255,255,255,0.08); background: #0b111e; position: sticky; top: 0; z-index: 100; }
   .top-nav-wrap nav { display: flex; gap: 18px; flex-wrap: wrap; }
   .top-nav-wrap nav a { color: #cbd5e1; text-decoration: none; font-size: 14px; font-weight: 600; }
   .top-nav-wrap nav a:hover, .top-nav-wrap nav a.active { color: #38bdf8; }
   
-  /* Sticky Control & Ticker Strip */
   .terminal-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; background: #0f172a; padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); margin-bottom: 16px; }
   .market-pills { display: flex; gap: 8px; flex-wrap: wrap; }
   .market-pills .market { padding: 8px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
   
-  /* Primary Chart + Auto Entry Box */
   .dual-chart-layout { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; align-items: stretch; margin-bottom: 16px; }
   .tradingview-chart-host, #marketChart { min-height: 460px; width: 100%; }
   @media(max-width: 960px) { .dual-chart-layout { grid-template-columns: 1fr; } .tradingview-chart-host, #marketChart { min-height: 380px; } }
 
-  /* Crystal Clear Trade Execution Card Below Chart */
   .trade-ticket-card { background: linear-gradient(145deg, #0f172a, #1e293b); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 14px; padding: 18px; margin-bottom: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
   .ticket-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 12px; margin-bottom: 14px; }
   .ticket-levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
@@ -76,7 +72,7 @@
       <div class="livebox" style="padding:6px 12px;border-radius:8px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);">
         <span class="dot"></span>
         <b id="feedState" style="font-size:12px;">CONNECTING</b>
-        <small id="updated" style="display:none;">Checking…</small>
+        <small id="updated" style="font-size:11px;margin-left:6px;">Checking…</small>
       </div>
       <label style="font-size:12px;font-weight:700;color:#94a3b8;">TF:
         <select id="timeframe" style="margin-left:4px;padding:6px 10px;border-radius:6px;background:#1e293b;color:#fff;border:1px solid #334155;">
@@ -103,7 +99,6 @@
 
   <!-- 4. PRIMARY WORKSPACE: ICT AUTO-ENTRY CHART + TRADINGVIEW -->
   <div class="dual-chart-layout">
-    <!-- Left: Custom ICT Chart with Auto Entry, SL & TP lines -->
     <section class="chart-panel panel" id="ict-chart-panel">
       <div class="panel-head">
         <div>
@@ -119,9 +114,9 @@
       <div id="marketChart" role="region" aria-label="Interactive live candlestick chart with ICT analysis overlays">
         <div class="tv-loading">Loading ICT Auto-Entry Chart…</div>
       </div>
+      <p class="chart-foot" id="chartFoot">Auto-plotting liquidity pools, order blocks, FVGs, and confirmed Entry / SL / TP levels.</p>
     </section>
 
-    <!-- Right: Official TradingView Verification Chart -->
     <section class="chart-panel panel" id="tradingview-panel">
       <div class="panel-head">
         <div>
@@ -131,6 +126,7 @@
         <span class="tag">LIVE FEED</span>
       </div>
       <div id="tradingview_chart" class="tradingview-chart-host"></div>
+      <p class="chart-foot">Official TradingView reference chart. Prices may slightly vary from MT5 execution feed.</p>
     </section>
   </div>
 
@@ -170,7 +166,7 @@
     <p id="chartAnalysisSummary" style="margin:12px 0 0;font-size:13px;color:#cbd5e1;line-height:1.5;">
       Terminal 24 hours auto-scan kar raha hai. Jab tak Liquidity Sweep aur Market Structure Shift (MSS) confirm nahi hota, tab tak koi entry show nahi hogi.
     </p>
-    <p id="simpleExplanation" style="display:none;"></p>
+    <p id="simpleExplanation" style="margin:6px 0 0;font-size:12px;color:#94a3b8;"></p>
   </section>
 
   <!-- 6. SECTION 01: RANKED BULLISH & BEARISH OPPORTUNITIES -->
@@ -248,7 +244,6 @@
       <div id="xrayFvgList" class="xray-pool-list"><div class="xray-direction-empty">Scanning active FVGs…</div></div>
     </div>
 
-    <!-- Live Tick & Event Tape -->
     <div class="xray-live" style="margin-top:16px;">
       <div class="xray-live-head"><div><div class="eyebrow">REAL-TIME TICK MONITOR</div><b>Live Price Action Feed</b></div><span class="xray-live-pill"><i></i> 24/7 LIVE</span></div>
       <div class="xray-live-grid">
@@ -267,6 +262,7 @@
 
     <div class="range-track"><span id="rangeMarker"></span></div>
     <div class="range-labels"><span>DISCOUNT (BUY ZONE)</span><span>EQUILIBRIUM</span><span>PREMIUM (SELL ZONE)</span></div>
+    <p class="xray-foot" id="xrayFoot">Market structure is inferred from recent candle swing points.</p>
   </section>
 
   <!-- 8. SECTION 03 & 04: CONFLUENCE & BACKGROUND RADAR -->
@@ -282,6 +278,7 @@
         <article class="radar-card" id="radarXau"><div class="radar-card-top"><b>XAUUSD · GOLD</b><span class="radar-state" id="radarXauState">ACTIVE</span></div><strong id="radarXauPrice">—</strong><div class="radar-meta"><span>BIAS</span><b id="radarXauBias">—</b></div><div class="radar-meta"><span>SETUPS</span><b id="radarXauSetups">—</b></div><div class="radar-best" id="radarXauBest">Scanning…</div><small id="radarXauTime">—</small></article>
         <article class="radar-card" id="radarNas"><div class="radar-card-top"><b>NAS100 · NASDAQ</b><span class="radar-state" id="radarNasState">ACTIVE</span></div><strong id="radarNasPrice">—</strong><div class="radar-meta"><span>BIAS</span><b id="radarNasBias">—</b></div><div class="radar-meta"><span>SETUPS</span><b id="radarNasSetups">—</b></div><div class="radar-best" id="radarNasBest">Scanning…</div><small id="radarNasTime">—</small></article>
       </div>
+      <p id="feedNote" class="feed-note" style="margin-top:10px;font-size:12px;color:#94a3b8;">Checking symbol availability and quote freshness.</p>
     </article>
   </section>
 
@@ -296,7 +293,7 @@
 
 <script defer src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
-<script src="/assets/js/institutional-flow.js?v=20261205-pro1" defer></script>
+<script src="/assets/js/institutional-flow.js?v=20261205-pro2" defer></script>
 <script>
 let tvSelectedMarket='XAUUSD',tvSelectedTimeframe='1m',tvLoaded=false,tvObserver=null;
 const tvSymbolMap = {
