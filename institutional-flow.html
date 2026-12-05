@@ -7,46 +7,221 @@
 <meta name="description" content="Live ICT & SMC market terminal for XAUUSD, NAS100, USDJPY, EURUSD & BTCUSD. Auto liquidity sweeps, entry, SL & TP levels with multi-timeframe bias.">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://ictforex.in/institutional-flow.html">
-<meta name="theme-color" content="#080d17">
+<meta name="theme-color" content="#060a12">
 <link rel="preconnect" href="https://unpkg.com">
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/institutional-flow.css?v=20261205-pro2">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/institutional-flow.css?v=20261205-neon1">
 <style>
-  .top-nav-wrap { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid rgba(255,255,255,0.08); background: #0b111e; position: sticky; top: 0; z-index: 100; }
-  .top-nav-wrap nav { display: flex; gap: 18px; flex-wrap: wrap; }
-  .top-nav-wrap nav a { color: #cbd5e1; text-decoration: none; font-size: 14px; font-weight: 600; }
-  .top-nav-wrap nav a:hover, .top-nav-wrap nav a.active { color: #38bdf8; }
-  
-  .terminal-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; background: #0f172a; padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); margin-bottom: 16px; }
-  .market-pills { display: flex; gap: 8px; flex-wrap: wrap; }
-  .market-pills .market { padding: 8px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; }
-  
-  .dual-chart-layout { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; align-items: stretch; margin-bottom: 16px; }
-  .tradingview-chart-host, #marketChart { min-height: 460px; width: 100%; }
-  @media(max-width: 960px) { .dual-chart-layout { grid-template-columns: 1fr; } .tradingview-chart-host, #marketChart { min-height: 380px; } }
+  :root {
+    --bg-deep: #060a12;
+    --bg-card: #0b111e;
+    --bg-elevated: #0f172a;
+    --neon-blue: #38bdf8;
+    --neon-green: #00e676;
+    --neon-red: #ff3d57;
+    --neon-gold: #fbbf24;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+  }
 
-  .trade-ticket-card { background: linear-gradient(145deg, #0f172a, #1e293b); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 14px; padding: 18px; margin-bottom: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
-  .ticket-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 12px; margin-bottom: 14px; }
-  .ticket-levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-  @media(max-width: 768px) { .ticket-levels { grid-template-columns: repeat(2, 1fr); } }
-  .level-box { background: rgba(8, 13, 23, 0.7); padding: 12px 14px; border-radius: 10px; border-left: 4px solid #64748b; }
-  .level-box.entry { border-left-color: #38bdf8; }
-  .level-box.sl { border-left-color: #ef4444; }
-  .level-box.tp { border-left-color: #22c55e; }
-  .level-box.outlook { border-left-color: #f59e0b; }
-  .level-box small { display: block; font-size: 11px; color: #94a3b8; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 4px; }
-  .level-box strong { font-size: 18px; color: #f8fafc; font-weight: 800; }
-  .level-box span { display: block; font-size: 12px; color: #cbd5e1; margin-top: 3px; }
+  body {
+    background-color: var(--bg-deep) !important;
+    color: #f8fafc;
+    font-family: 'Inter', sans-serif;
+  }
+
+  /* 1. TOP STICKY HEADER */
+  .top-nav-wrap {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: rgba(6, 10, 18, 0.92);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .top-nav-wrap nav { display: flex; gap: 22px; flex-wrap: wrap; }
+  .top-nav-wrap nav a {
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    padding-bottom: 4px;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s ease;
+  }
+  .top-nav-wrap nav a:hover, .top-nav-wrap nav a.active {
+    color: #fff;
+    border-bottom-color: var(--neon-blue);
+  }
+
+  /* 2. TERMINAL CONTROL BAR & GOLD ACTIVE PILL */
+  .terminal-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg-card);
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--border-subtle);
+    margin: 14px 0;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  .market-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .market-pills .market {
+    background: #111827;
+    color: #cbd5e1;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .market-pills .market:hover { border-color: rgba(251, 191, 36, 0.5); color: #fff; }
+  .market-pills .market.active {
+    background: rgba(251, 191, 36, 0.12) !important;
+    color: #fef08a !important;
+    border: 1.5px solid var(--neon-gold) !important;
+    box-shadow: 0 0 14px rgba(251, 191, 36, 0.28);
+  }
+
+  /* Live Feed Pill */
+  .live-pill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(0, 230, 118, 0.1);
+    border: 1px solid rgba(0, 230, 118, 0.35);
+    color: var(--neon-green);
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .live-pill-badge .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--neon-green);
+    box-shadow: 0 0 8px var(--neon-green);
+  }
+
+  /* 3. DUAL CHART WORKSPACE */
+  .dual-chart-layout {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 16px;
+    align-items: stretch;
+    margin-bottom: 16px;
+  }
+  .chart-panel.panel {
+    background: var(--bg-card) !important;
+    border: 1px solid rgba(56, 189, 248, 0.16) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  }
+  .tradingview-chart-host, #marketChart { min-height: 460px; width: 100%; }
+  @media(max-width: 960px) {
+    .dual-chart-layout { grid-template-columns: 1fr; }
+    .tradingview-chart-host, #marketChart { min-height: 380px; }
+  }
+
+  /* 4. GLOWING NEON LIVE TRADE PLAN CARD */
+  .trade-ticket-card {
+    background: linear-gradient(160deg, #0b1324 0%, #0f1c34 100%);
+    border: 1.5px solid rgba(56, 189, 248, 0.45);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 0 28px rgba(56, 189, 248, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .ticket-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+  .ticket-levels {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+  }
+  @media(max-width: 820px) { .ticket-levels { grid-template-columns: repeat(2, 1fr); } }
+  @media(max-width: 480px) { .ticket-levels { grid-template-columns: 1fr; } }
+
+  .level-box {
+    background: rgba(6, 10, 18, 0.85);
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    text-align: center;
+    transition: transform 0.2s ease;
+  }
+  .level-box.entry { border-color: rgba(56, 189, 248, 0.35); box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.06); }
+  .level-box.sl { border-color: rgba(255, 61, 87, 0.35); box-shadow: inset 0 0 18px rgba(255, 61, 87, 0.06); }
+  .level-box.tp { border-color: rgba(0, 230, 118, 0.35); box-shadow: inset 0 0 18px rgba(0, 230, 118, 0.06); }
+  .level-box.outlook { border-color: rgba(251, 191, 36, 0.35); box-shadow: inset 0 0 18px rgba(251, 191, 36, 0.06); }
+
+  .level-box small {
+    display: block;
+    font-size: 11px;
+    color: #94a3b8;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    margin-bottom: 6px;
+  }
+  .level-box strong {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .level-box.entry strong { color: var(--neon-blue); text-shadow: 0 0 14px rgba(56, 189, 248, 0.35); }
+  .level-box.sl strong { color: var(--neon-red); text-shadow: 0 0 14px rgba(255, 61, 87, 0.35); }
+  .level-box.tp strong { color: var(--neon-green); text-shadow: 0 0 14px rgba(0, 230, 118, 0.35); }
+  .level-box.outlook strong { color: var(--neon-gold); font-family: 'Inter', sans-serif; font-size: 20px; }
+  .level-box span { display: block; font-size: 12px; color: #cbd5e1; margin-top: 5px; }
+
+  /* Chart Drawing Legend Strip */
+  .drawing-guide-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.1);
+  }
+  @media(max-width: 768px) { .drawing-guide-bar { grid-template-columns: repeat(2, 1fr); } }
+  .guide-pill {
+    background: rgba(15, 23, 42, 0.7);
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 11px;
+    color: #cbd5e1;
+    line-height: 1.4;
+  }
+  .guide-pill b { display: block; font-size: 11px; margin-bottom: 2px; }
 </style>
 </head>
 <body>
 
-<!-- 1. UNIFIED WEBSITE HEADER -->
+<!-- 1. UNIFIED HEADER -->
 <header class="top-nav-wrap">
-  <a class="brand" href="/" style="font-weight:900;font-size:18px;text-decoration:none;color:#fff;">
-    <span style="color:#ef4444;">ICT</span> <span style="color:#3b82f6;">FOREX</span> <i style="font-style:normal;font-size:12px;color:#94a3b8;">/ LIVE TERMINAL</i>
+  <a class="brand" href="/" style="font-weight:900;font-size:19px;text-decoration:none;color:#fff;letter-spacing:0.3px;">
+    <span style="color:#ff3d57;">ICT</span> <span style="color:#38bdf8;">FOREX</span> <i style="font-style:normal;font-size:13px;color:#38bdf8;font-weight:700;">/ FLOW TERMINAL</i>
   </a>
   <nav>
     <a href="/">Home</a>
@@ -69,32 +244,32 @@
     </div>
 
     <div class="controls" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-      <div class="livebox" style="padding:6px 12px;border-radius:8px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);">
-        <span class="dot"></span>
-        <b id="feedState" style="font-size:12px;">CONNECTING</b>
-        <small id="updated" style="font-size:11px;margin-left:6px;">Checking…</small>
-      </div>
       <label style="font-size:12px;font-weight:700;color:#94a3b8;">TF:
-        <select id="timeframe" style="margin-left:4px;padding:6px 10px;border-radius:6px;background:#1e293b;color:#fff;border:1px solid #334155;">
-          <option value="1m" selected>1M · Entry</option>
+        <select id="timeframe" style="margin-left:4px;padding:6px 10px;border-radius:8px;background:#111827;color:#fff;border:1px solid #334155;font-weight:700;">
+          <option value="1m" selected>1M · Execution</option>
           <option value="5m">5M · Scalp</option>
           <option value="15m">15M · Intraday</option>
           <option value="1h">1H · Swing</option>
           <option value="4h">4H · Daily Bias</option>
         </select>
       </label>
-      <button id="refresh" class="refresh" style="padding:7px 12px;border-radius:6px;cursor:pointer;">↻ Scan</button>
-      <button id="enableAlerts" class="refresh pro-only-control" style="padding:7px 12px;border-radius:6px;cursor:pointer;">🔔 Alerts</button>
+      <button id="refresh" class="refresh" style="padding:7px 12px;border-radius:8px;cursor:pointer;background:#1e293b;color:#fff;border:1px solid #334155;">↻ Scan</button>
+      <button id="enableAlerts" class="refresh pro-only-control" style="padding:7px 12px;border-radius:8px;cursor:pointer;background:#1e293b;color:#fff;border:1px solid #334155;">🔔 Alerts</button>
+      <div class="livebox live-pill-badge">
+        <span class="dot"></span>
+        <b id="feedState">LIVE FEED</b>
+        <small id="updated" style="font-size:10px;opacity:0.85;">24/7</small>
+      </div>
       <button id="modeToggle" class="refresh mode-toggle" type="button" aria-pressed="false" style="display:none;">Pro Mode</button>
     </div>
   </section>
 
   <!-- 3. QUICK LIVE PRICE & BIAS STRIP -->
   <section class="stats" style="margin-bottom:16px;">
-    <article><small>LIVE PRICE</small><b id="price">—</b><span id="symbolLabel">XAUUSD</span></article>
-    <article><small>DAILY CHANGE</small><b id="change">—</b><span id="marketStatus">Checking…</span></article>
+    <article><small>LIVE PRICE</small><b id="price" style="font-family:'JetBrains Mono',monospace;">—</b><span id="symbolLabel">XAUUSD</span></article>
+    <article><small>SESSION CHANGE</small><b id="change">—</b><span id="marketStatus">Checking…</span></article>
     <article><small>MARKET BIAS</small><b id="simpleBias" class="simple-bias neutral">SCANNING</b><span id="quoteAge">Auto 24/7 Scan</span></article>
-    <article><small>CONFIRMED SETUPS</small><b id="setupCount">0</b><span>Strict ICT Rules</span></article>
+    <article><small>CONFIRMED SETUPS</small><b id="setupCount">0</b><span>Strict 1:1.15+ RR</span></article>
   </section>
 
   <!-- 4. PRIMARY WORKSPACE: ICT AUTO-ENTRY CHART + TRADINGVIEW -->
@@ -102,7 +277,7 @@
     <section class="chart-panel panel" id="ict-chart-panel">
       <div class="panel-head">
         <div>
-          <div class="eyebrow">AUTO ICT ENGINE · LIVE ENTRY, SL & TP</div>
+          <div class="eyebrow" style="color:#38bdf8;">AUTO ICT ENGINE · ENTRY, SL, TP & RR ZONES</div>
           <h3 id="chartTitle">XAUUSD · 1M EXECUTION</h3>
         </div>
         <span class="tag" id="chartStatus">SCANNING</span>
@@ -112,9 +287,9 @@
         <span id="candleTimer" class="tag">LIVE CANDLE</span>
       </div>
       <div id="marketChart" role="region" aria-label="Interactive live candlestick chart with ICT analysis overlays">
-        <div class="tv-loading">Loading ICT Auto-Entry Chart…</div>
+        <div class="tv-loading">Loading Ultra-HD ICT Auto-Entry Chart…</div>
       </div>
-      <p class="chart-foot" id="chartFoot">Auto-plotting liquidity pools, order blocks, FVGs, and confirmed Entry / SL / TP levels.</p>
+      <p class="chart-foot" id="chartFoot">Auto-drawing Liquidity Sweeps (BSL/SSL), Order Blocks, FVG zones, and 1:1.15+ RR Entry/SL/TP levels.</p>
     </section>
 
     <section class="chart-panel panel" id="tradingview-panel">
@@ -126,30 +301,30 @@
         <span class="tag">LIVE FEED</span>
       </div>
       <div id="tradingview_chart" class="tradingview-chart-host"></div>
-      <p class="chart-foot">Official TradingView reference chart. Prices may slightly vary from MT5 execution feed.</p>
+      <p class="chart-foot">Official TradingView reference chart for live broker candle comparison.</p>
     </section>
   </div>
 
-  <!-- 5. CRYSTAL CLEAR AUTO-SETUP BOX DIRECTLY BELOW CHART -->
+  <!-- 5. GLOWING NEON AUTO-SETUP BOX DIRECTLY BELOW CHART -->
   <section class="trade-ticket-card" id="simpleOverview" aria-live="polite">
     <div class="ticket-header">
       <div>
-        <div class="eyebrow" style="color:#38bdf8;">LIVE TRADE PLAN · AUTO-CALCULATED (1:1.15+ RR)</div>
-        <h2 id="chartAnalysisTitle" style="margin:2px 0 0;font-size:18px;">Scanning for Liquidity Sweep + Displacement…</h2>
+        <div class="eyebrow" style="color:#38bdf8;font-weight:800;">LIVE TRADE PLAN · AUTO-CALCULATED (1:1.15+ RR)</div>
+        <h2 id="chartAnalysisTitle" style="margin:3px 0 0;font-size:18px;color:#fff;">Scanning for Liquidity Sweep + Displacement…</h2>
       </div>
-      <span class="tag" id="chartAnalysisState" style="background:#1e293b;padding:6px 12px;border-radius:20px;">WAITING</span>
+      <span class="tag" id="chartAnalysisState" style="background:rgba(56,189,248,0.15);color:#38bdf8;border:1px solid rgba(56,189,248,0.4);padding:6px 14px;border-radius:999px;font-weight:800;">SCANNING</span>
     </div>
 
     <div class="ticket-levels">
       <div class="level-box entry">
         <small>🔵 ENTRY ZONE (AUTO)</small>
         <strong id="ticketEntry">Waiting…</strong>
-        <span id="simpleSituation">No fake entries — waiting for sweep</span>
+        <span id="simpleSituation">Waiting for liquidity sweep</span>
       </div>
       <div class="level-box sl">
         <small>🔴 STOP LOSS (SL)</small>
         <strong id="ticketSl">—</strong>
-        <span>Protected beyond liquidity sweep</span>
+        <span>Protected beyond sweep wick</span>
       </div>
       <div class="level-box tp">
         <small>🟢 TAKE PROFIT (TP)</small>
@@ -158,34 +333,42 @@
       </div>
       <div class="level-box outlook">
         <small>📅 MULTI-DAY / HTF OUTLOOK</small>
-        <strong id="simpleNextStep">Analyzing 4H & Daily…</strong>
-        <span id="simpleMarketTitle">Next session & upcoming days bias</span>
+        <strong id="simpleNextStep">4H & Daily Bias</strong>
+        <span id="simpleMarketTitle">Upcoming session direction</span>
       </div>
     </div>
 
-    <p id="chartAnalysisSummary" style="margin:12px 0 0;font-size:13px;color:#cbd5e1;line-height:1.5;">
-      Terminal 24 hours auto-scan kar raha hai. Jab tak Liquidity Sweep aur Market Structure Shift (MSS) confirm nahi hota, tab tak koi entry show nahi hogi.
+    <p id="chartAnalysisSummary" style="margin:14px 0 0;font-size:13px;color:#cbd5e1;line-height:1.5;text-align:center;">
+      24-hour auto-scan active: Entry sirf tabhi show hogi jab Liquidity Sweep (BSL/SSL) + Displacement + Market Structure Shift (MSS) confirm hoga.
     </p>
-    <p id="simpleExplanation" style="margin:6px 0 0;font-size:12px;color:#94a3b8;"></p>
+    <p id="simpleExplanation" style="margin:4px 0 0;font-size:12px;color:#94a3b8;text-align:center;"></p>
+
+    <!-- Chart Drawing Explanation Strip -->
+    <div class="drawing-guide-bar">
+      <div class="guide-pill"><b style="color:#fbbf24;">🟡 BSL / SSL LIQUIDITY</b>Equal highs/lows jahan retailers ke stop-loss hote hain; sweep ke baad reversal aata hai.</div>
+      <div class="guide-pill"><b style="color:#ff3d57;">🟥 ORDER BLOCK (OB)</b>Big displacement se pehle ki last opposite candle — institutional entry zone.</div>
+      <div class="guide-pill"><b style="color:#38bdf8;">🟦 FAIR VALUE GAP (FVG)</b>3-candle price imbalance jahan price retracement karke entry trigger karta hai.</div>
+      <div class="guide-pill"><b style="color:#00e676;">🟩 1:1.15+ RR TARGET</b>Stop-loss sweep ke bahar safe rehta hai aur TP agle liquidity pool par set hota hai.</div>
+    </div>
   </section>
 
   <!-- 6. SECTION 01: RANKED BULLISH & BEARISH OPPORTUNITIES -->
   <section class="board" style="margin-bottom:20px;">
     <div class="section-head">
       <div>
-        <div class="eyebrow">01 / LIVE SCANNER BOARD</div>
-        <h2>Confirmed ICT Opportunities</h2>
-        <p>Sirf wahi setups jo Liquidity Sweep → Displacement → FVG/Order Block rules pass karte hain.</p>
+        <div class="eyebrow">01 / CONFIRMED ICT OPPORTUNITIES</div>
+        <h2>Live Auto-Detected Setups</h2>
+        <p>Sirf wahi real setups jo Liquidity Sweep → Displacement → FVG/Order Block rules pass karte hain.</p>
       </div>
-      <div class="legend"><span class="bull">● Bullish</span><span class="bear">● Bearish</span></div>
+      <div class="legend"><span class="bull">● Bullish Demand</span><span class="bear">● Bearish Supply</span></div>
     </div>
     <div id="setupList" class="setup-columns">
       <section class="direction-board bullish-board">
-        <div class="direction-head"><span class="bull-dot"></span><div><b>BULLISH SETUPS</b><small>SSL Sweep · Demand Zone</small></div></div>
+        <div class="direction-head"><span class="bull-dot"></span><div><b>BULLISH DEMAND SETUPS</b><small>SSL Sweep · Upside Liquidity Target</small></div></div>
         <div id="bullishList" class="setup-list"><div class="loading">Scanning bullish setups…</div></div>
       </section>
       <section class="direction-board bearish-board">
-        <div class="direction-head"><span class="bear-dot"></span><div><b>BEARISH SETUPS</b><small>BSL Sweep · Supply Zone</small></div></div>
+        <div class="direction-head"><span class="bear-dot"></span><div><b>BEARISH SUPPLY SETUPS</b><small>BSL Sweep · Downside Liquidity Target</small></div></div>
         <div id="bearishList" class="setup-list"><div class="loading">Scanning bearish setups…</div></div>
       </section>
     </div>
@@ -195,14 +378,14 @@
   <section class="xray panel" id="market-xray" style="margin-bottom:20px;">
     <div class="panel-head">
       <div>
-        <div class="eyebrow">02 / MULTI-TIMEFRAME & UPCOMING DAYS DIRECTION</div>
-        <h3>Market X-Ray: Structure, PDH/PDL & Weekly Outlook</h3>
+        <div class="eyebrow">02 / MARKET X-RAY · MULTI-TIMEFRAME & UPCOMING DAYS</div>
+        <h3>Structure, Dealing Range & Weekly Bias</h3>
       </div>
       <span class="tag" id="xrayTf">15M / 4H</span>
     </div>
 
     <div class="xray-mtf" style="margin-bottom:16px;">
-      <div class="xray-subhead"><b>MULTI-TIMEFRAME ALIGNMENT (UPCOMING SESSION & DAYS BIAS)</b><small>5M · 15M · 1H · 4H Closed-Candle Trend</small></div>
+      <div class="xray-subhead"><b>MULTI-TIMEFRAME HEATMAP (5M · 15M · 1H · 4H)</b><small>Upcoming session & multi-day trend alignment</small></div>
       <div id="xrayMtfGrid" class="xray-mtf-grid">
         <div class="xray-mtf-cell">5M · Scanning</div>
         <div class="xray-mtf-cell">15M · Scanning</div>
@@ -289,11 +472,11 @@
   </section>
 </main>
 
-<footer>ICT Forex © 2026 · Institutional Liquidity Terminal</footer>
+<footer>ICT Forex © 2026 · Flow Terminal</footer>
 
 <script defer src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
-<script src="/assets/js/institutional-flow.js?v=20261205-pro2" defer></script>
+<script src="/assets/js/institutional-flow.js?v=20261205-neon1" defer></script>
 <script>
 let tvSelectedMarket='XAUUSD',tvSelectedTimeframe='1m',tvLoaded=false,tvObserver=null;
 const tvSymbolMap = {
@@ -326,6 +509,27 @@ window.loadOfficialTradingViewChart=function(market,timeframe){
   }else{renderTradingViewChart()}
 };
 window.loadOfficialTradingViewChart('XAUUSD');
+
+// Auto-Sync Bridge: Connects existing setup list output to the Neon Trade Ticket Card
+document.addEventListener('DOMContentLoaded', () => {
+  const syncTicket = () => {
+    const firstSetup = document.querySelector('#bullishList .setup-card, #bearishList .setup-card, #bullishList article, #bearishList article');
+    const entryEl = document.getElementById('ticketEntry');
+    const slEl = document.getElementById('ticketSl');
+    const tpEl = document.getElementById('ticketTp');
+    if (!firstSetup || !entryEl) return;
+    const text = firstSetup.innerText || '';
+    const entryMatch = text.match(/Entry[:\s]+([0-9.,]+)/i);
+    const slMatch = text.match(/(?:SL|Stop)[:\s]+([0-9.,]+)/i);
+    const tpMatch = text.match(/(?:TP1|TP|Target)[:\s]+([0-9.,]+)/i);
+    if (entryMatch) entryEl.textContent = entryMatch[1];
+    if (slMatch) slEl.textContent = slMatch[1];
+    if (tpMatch) tpEl.textContent = tpMatch[1];
+  };
+  const observer = new MutationObserver(syncTicket);
+  const setupContainer = document.getElementById('setupList');
+  if (setupContainer) observer.observe(setupContainer, { childList: true, subtree: true });
+});
 </script>
 </body>
 </html>
