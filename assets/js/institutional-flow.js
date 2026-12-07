@@ -605,7 +605,8 @@ function normalizeHistoryBar(raw){
 }
 async function loadOlderCandles(){
  const base=String(window.ICT_HISTORICAL_API_BASE||'').trim();
- if(!base||state.historyLoading||state.historyReachedStart||!state.chartData.length||!state.chart||!state.candleSeries)return;
+ const firestoreReady=!!(window.ICT_FIRESTORE_HISTORY&&typeof window.ICT_FIRESTORE_HISTORY.fetchOlder==='function');
+ if((!base&&!firestoreReady)||state.historyLoading||state.historyReachedStart||!state.chartData.length||!state.chart||!state.candleSeries)return;
  const first=state.chartData[0],before=first&&first.time;
  if(!Number.isFinite(before)||before<=1609459200){state.historyReachedStart=true;return}
  const symbol=HISTORY_SYMBOLS[state.market];if(!symbol)return;
@@ -614,12 +615,17 @@ async function loadOlderCandles(){
  const status=$('chartStatus'),previousStatus=status?status.textContent:'';
  if(status)status.textContent='LOADING OLDER CANDLES…';
  try{
-  const url=new URL(base,window.location.href);
-  url.searchParams.set('symbol',symbol);url.searchParams.set('market',state.market);
-  url.searchParams.set('interval',state.tf);url.searchParams.set('before',String(before));
-  url.searchParams.set('limit','1000');
-  const response=await get(url.toString(),15000);
-  const rows=Array.isArray(response)?response:(response.bars||response.data||response.candles||[]);
+  let rows=[];
+  if(firestoreReady){
+   rows=await window.ICT_FIRESTORE_HISTORY.fetchOlder({market:state.market,before,limit:1000});
+  }else{
+   const url=new URL(base,window.location.href);
+   url.searchParams.set('symbol',symbol);url.searchParams.set('market',state.market);
+   url.searchParams.set('interval',state.tf);url.searchParams.set('before',String(before));
+   url.searchParams.set('limit','1000');
+   const response=await get(url.toString(),15000);
+   rows=Array.isArray(response)?response:(response.bars||response.data||response.candles||[]);
+  }
   const older=rows.map(normalizeHistoryBar).filter(Boolean).filter(bar=>bar.time<before);
   if(!older.length){state.historyReachedStart=true;if(status)status.textContent='EARLIEST AVAILABLE CANDLES';return}
   const visible=state.chart.timeScale().getVisibleLogicalRange();
