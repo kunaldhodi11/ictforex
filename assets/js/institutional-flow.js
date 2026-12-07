@@ -656,6 +656,7 @@ function drawChart(bars,results){
 }
 function updateSimpleOverview(data){
  const title=$('simpleMarketTitle'),biasEl=$('simpleBias'),explanation=$('simpleExplanation'),situation=$('simpleSituation'),setupEl=$('simpleSetup'),next=$('simpleNextStep');
+ const entryEl=$('ticketEntry'),slEl=$('ticketSl'),tpEl=$('ticketTp'),planTitle=$('chartAnalysisTitle'),planState=$('chartAnalysisState');
  if(!title||!biasEl||!explanation||!situation||!setupEl||!next)return;
  const market=marketLabel(data.market);
  title.textContent=market;
@@ -667,9 +668,27 @@ function updateSimpleOverview(data){
  else if(direction==='BEARISH')explanation.textContent='Sellers currently look stronger. Sellers ki strength zyada dikh rahi hai; iska matlab price fall guaranteed nahi hai.';
  else explanation.textContent='There is no clear direction right now. Abhi market ki direction clear nahi hai, isliye trade force karne ke bajay wait karein.';
  const results=data.analysis.results||[],best=results[0];
- situation.textContent=direction==='BULLISH'?'Price structure leans upward · Price upar ki taraf lean kar raha hai':direction==='BEARISH'?'Price structure leans downward · Price neeche ki taraf lean kar raha hai':'Market is mixed · Market abhi clear nahi hai';
- setupEl.textContent=best?(best.side.toUpperCase()+' plan detected · '+best.rr+' risk/reward'):'No confirmed trade plan · Abhi valid setup nahi mila';
- next.textContent=best?'Review entry, stop and target · Entry, SL aur target check karein':'Wait for confirmation · Confirmation ka wait karein';
+ if(best){
+  const isBuy=best.side==='bullish',side=isBuy?'BUY':'SELL';
+  const target=(best.targets||[best.target]).find(Number.isFinite);
+  if(entryEl)entryEl.textContent=fmt(best.entry);
+  if(slEl)slEl.textContent=fmt(best.stop);
+  if(tpEl)tpEl.textContent=fmt(target);
+  situation.textContent=best.status==='ENTRY PRICE TOUCHED'?'Entry zone revisited · Verify current live price':'Waiting for price to revisit the entry zone';
+  setupEl.textContent=side+' setup · '+best.rr+' risk/reward';
+  next.textContent='Verify live price before entry';
+  if(planTitle)planTitle.textContent=(isBuy?'BUY':'SELL')+' SETUP CONFIRMED · '+data.market;
+  if(planState)planState.textContent=best.status||'CONFIRMED';
+ }else{
+  if(entryEl)entryEl.textContent='Waiting…';
+  if(slEl)slEl.textContent='—';
+  if(tpEl)tpEl.textContent='—';
+  situation.textContent=direction==='BULLISH'?'Bullish bias only · No confirmed entry':direction==='BEARISH'?'Bearish bias only · No confirmed entry':'No confirmed ICT setup';
+  setupEl.textContent='No confirmed trade plan · Abhi valid setup nahi mila';
+  next.textContent='Wait for full ICT confirmation';
+  if(planTitle)planTitle.textContent='No qualifying ICT setup right now';
+  if(planState)planState.textContent='WAITING';
+ }
 }
 function updateSimpleUnavailable(error){
  const market=marketLabel(state.market);
