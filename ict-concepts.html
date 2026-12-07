@@ -21,6 +21,24 @@ main{width:min(1100px,calc(100% - 32px));margin:38px auto 70px}.hero{text-align:
 .workflow{margin-top:24px;padding:23px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,rgba(217,180,95,.08),rgba(11,17,30,.95))}.workflow h2{margin:0 0 16px;font-size:20px}.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.step{padding:13px;background:rgba(5,10,18,.75);border:1px solid rgba(217,180,95,.16);border-radius:12px}.step b{display:block;color:var(--gold);font:800 11px 'JetBrains Mono',monospace;margin-bottom:7px}.step span{font-size:12px;line-height:1.5;color:#cbd5e1}
 footer{margin-top:28px;text-align:center;color:#7f8da1;font-size:11px;line-height:1.7}.back{display:inline-block;margin-top:18px;padding:11px 17px;border:1px solid rgba(217,180,95,.45);border-radius:10px;color:#f4d78d;text-decoration:none;font-weight:800;font-size:12px}
 @media(max-width:760px){header{align-items:flex-start;flex-direction:column}nav{gap:13px}.grid{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.hero{padding-top:20px}.card{padding:18px}}
+
+@media(max-width:760px){
+ html,body{max-width:100%;overflow-x:hidden}
+ header{width:100%;padding:11px 13px;gap:9px}
+ header .brand{font-size:14px;line-height:1.45;white-space:normal}
+ header nav{display:flex;width:100%;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:15px;padding:3px 1px 8px;white-space:nowrap;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+ header nav a{flex:0 0 auto;font-size:12px}
+ main{width:calc(100% - 22px);margin:20px auto 42px}
+ .hero{padding:18px 8px 20px}
+ .hero h1{font-size:clamp(27px,8vw,38px);overflow-wrap:anywhere}
+ .hero p,.notice,.card p,.step span{overflow-wrap:anywhere}
+ .grid{grid-template-columns:minmax(0,1fr);gap:11px}
+ .card,.workflow{min-width:0;padding:15px;border-radius:13px}
+ .card h2,.workflow h2{font-size:16px;line-height:1.35}
+ .steps{grid-template-columns:minmax(0,1fr);gap:8px}
+ .step{min-width:0;padding:11px}
+}
+
 </style>
 <!-- Google Analytics 4 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-LB0VLQSH2E"></script>
