@@ -32,7 +32,7 @@ function updateLiveTick(tick){
  if(!tick||!tick.symbol||String(tick.symbol).toUpperCase()!==String(state.symbol||'').toUpperCase())return;
  const mid=num(tick.mid);if(mid===null)return;
  if(tickIsStale(tick)){$('feedState').textContent='STALE FEED';$('quoteAge').textContent=age(tick.timestamp);return}
- state.lastTickAt=Date.now();queueLiveCandle(mid,tick.timestamp);state.pendingTickUi={price:mid,tick};if(state.tickUiFrame===null){state.tickUiFrame=requestAnimationFrame(()=>{state.tickUiFrame=null;const pending=state.pendingTickUi;state.pendingTickUi=null;if(!pending)return;const latest=pending.price,latestTick=pending.tick;$('price').textContent=fmt(latest);updateLiveXray(latest);updateTickPressurePanels();if(latestTick.dayDiffPercent!==undefined&&latestTick.dayDiffPercent!==null){$('change').textContent=(latestTick.dayDiffPercent>0?'+':'')+Number(latestTick.dayDiffPercent).toFixed(2)+'%';$('change').style.color=Number(latestTick.dayDiffPercent)>=0?'var(--green)':'var(--red)'}if(latestTick.marketState)$('marketStatus').textContent=latestTick.marketState;$('quoteAge').textContent=latestTick.timestamp?age(latestTick.timestamp):'Live tick received';$('feedState').textContent='LIVE STREAM';$('updated').textContent='Tick '+new Date().toLocaleTimeString()})}
+ state.lastTickAt=Date.now();queueLiveCandle(mid,tick.timestamp);state.pendingTickUi={price:mid,tick};if(state.tickUiFrame===null){state.tickUiFrame=requestAnimationFrame(()=>{state.tickUiFrame=null;const candle=state.pendingLiveCandle;state.pendingLiveCandle=null;if(candle&&state.candleSeries){try{state.candleSeries.update(candle);if(state.lastPriceLine)state.lastPriceLine.applyOptions({price:candle.close})}catch(e){}}const pending=state.pendingTickUi;state.pendingTickUi=null;if(!pending)return;const latest=pending.price,latestTick=pending.tick;$('price').textContent=fmt(latest);updateLiveXray(latest);if(state.lastTickUiDirection!==state.lastTickDirection){state.lastTickUiDirection=state.lastTickDirection;updateTickPressurePanels()}if(latestTick.dayDiffPercent!==undefined&&latestTick.dayDiffPercent!==null){$('change').textContent=(latestTick.dayDiffPercent>0?'+':'')+Number(latestTick.dayDiffPercent).toFixed(2)+'%';$('change').style.color=Number(latestTick.dayDiffPercent)>=0?'var(--green)':'var(--red)'}if(latestTick.marketState)$('marketStatus').textContent=latestTick.marketState;$('quoteAge').textContent=latestTick.timestamp?age(latestTick.timestamp):'Live tick received';$('feedState').textContent='LIVE STREAM';$('updated').textContent='Tick '+new Date().toLocaleTimeString()})}
 }
 function queueLiveCandle(price,timestamp){
  const stamp=epochMs(timestamp??Date.now());if(!Number.isFinite(stamp))return;
@@ -56,13 +56,7 @@ function queueLiveCandle(price,timestamp){
  state.pendingLiveCandle={...state.liveCandle};
  // Overlay geometry changes when a new candle enters the timeline, not on every price tick.
  if(isNewCandle)scheduleChartOverlayRedraw();
- if(state.liveFrame!==null)return;
- state.liveFrame=requestAnimationFrame(()=>{
-  state.liveFrame=null;
-  if(!state.candleSeries||!state.pendingLiveCandle)return;
-  const candle=state.pendingLiveCandle;state.pendingLiveCandle=null;
-  try{state.candleSeries.update(candle);if(state.lastPriceLine)state.lastPriceLine.applyOptions({price:candle.close});}catch(e){}
- });
+
 }
 function setupAlertKey(r){return [state.market,state.tf,r.side,r.type,r.time,Number(r.entry).toFixed(3)].join('|')}
 function notifyNewSetups(results){
