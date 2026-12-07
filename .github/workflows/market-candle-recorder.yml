@@ -1,0 +1,36 @@
+name: ICT Forex Live Candle Recorder
+
+on:
+  schedule:
+    # GitHub Actions schedules have a 5-minute minimum. Offset from the top of the hour.
+    - cron: "2-59/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ict-forex-live-candle-recorder
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Firebase Admin SDK
+        run: npm install --no-save firebase-admin@^13
+
+      - name: Record completed 1-minute candles
+        env:
+          FIREBASE_PROJECT_ID: ict-forex
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: node scripts/record-market-candles.js
