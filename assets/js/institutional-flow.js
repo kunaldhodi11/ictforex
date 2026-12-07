@@ -9,7 +9,7 @@ function updateCandleTimer(){const el=$('candleTimer');if(!el)return;const now=M
 const savedMarket=(()=>{try{return localStorage.getItem('ictflow:selected-market')}catch(e){return null}})();
 const savedTimeframe=(()=>{try{const tf=localStorage.getItem('ictflow:selected-timeframe');return ['1m','5m','15m','1h','4h'].includes(tf)?tf:'1m'}catch(e){return '1m'}})();
 const state={market:['XAUUSD','NAS100','USDJPY','EURUSD','BTCUSD'].includes(savedMarket)?savedMarket:'XAUUSD',tf:savedTimeframe,symbol:null,scan:[],timer:null,chart:null,candleSeries:null,lines:[],lineMap:new Map(),hub:null,subscribedSymbol:null,liveCandle:null,chartHasData:false,chartLastTime:null,pendingLiveCandle:null,liveFrame:null,lastPriceLine:null,lastTickAt:0,alertsEnabled:false,alerted:new Set(),overlay:null,chartZones:[],overlayNodes:new Map(),overlayFrame:null,overlayTimer:null,scanning:false,scanRequested:false,xray:null,lastLivePrice:null,lastTickDirection:'WAITING',lastFlowAt:0,flowEvents:[],tickUiFrame:null,pendingTickUi:null,chartReadyForTicks:false};
-const candidates={XAUUSD:['XAUUSD','GOLD'],NAS100:['NAS100','US100','USTEC','NASDAQ100','NDX100','NQ100','NAS100.cash']};
+const candidates={XAUUSD:['XAUUSD'],NAS100:['USTEC','US100','NAS100','NASDAQ100','NDX100','NQ100','NAS100.cash'],USDJPY:['USDJPY'],EURUSD:['EURUSD'],BTCUSD:['BTCUSD']};
 async function get(url, timeoutMs = 10000) {
  const controller = new AbortController();
  const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -114,16 +114,18 @@ function fmt(v){return v==null?'—':v.toLocaleString('en-US',{minimumFractionDi
 function age(ts){if(ts===undefined||ts===null||ts==='')return 'Quote timestamp unavailable';const ms=epochMs(ts);if(!Number.isFinite(ms))return 'Quote timestamp unavailable';let s=Math.max(0,Math.floor((Date.now()-ms)/1000));return s<60?'Quote '+s+'s ago':'Quote '+Math.floor(s/60)+'m ago'}
 function tickIsStale(tick){if(!tick)return true;if(tick.stale===true)return true;const reported=num(tick.quoteAgeSeconds);if(reported!==null)return reported>120;if(tick.timestamp!==undefined&&tick.timestamp!==null){const ms=epochMs(tick.timestamp);return !Number.isFinite(ms)||Date.now()-ms>120000}return true}
 async function resolveSymbol(market){
+ const aliases=candidates[market];
+ if(!aliases)throw Error('Unsupported market selection: '+market+'.');
  try{
   const data=await get(API+'/active');
   const rows=Array.isArray(data)?data:(data.items||data.symbols||[]);
   const names=rows.map(x=>String(x.name||x.symbol||'').toUpperCase());
-  const found=candidates[market].find(x=>names.includes(x));
+  const found=aliases.find(x=>names.includes(x));
   if(found)return found;
  }catch(e){}
  // Probe fallback symbols concurrently so one unavailable alias cannot add
  // another 10-second wait to the connection sequence.
- const probes=await Promise.allSettled(candidates[market].map(async sym=>{
+ const probes=await Promise.allSettled(aliases.map(async sym=>{
   const quote=await get(API+'/'+encodeURIComponent(sym),7000);
   if(!quote||String(quote.symbol||'').toUpperCase()!==sym||num(quote.mid)===null){
    throw Error('Provider returned an invalid quote for '+sym+'.');
@@ -731,6 +733,9 @@ async function scanMarket(market){
  return {market,symbol,tick,analysis,mtf,mtfBars,mtfStatus,scannedAt:new Date().toISOString()};
 }
 function renderRadar(result){
+ // The compact radar has dedicated XAUUSD and NAS100 cards only.
+ // Do not mislabel USDJPY, EURUSD or BTCUSD results as NAS100.
+ if(!['XAUUSD','NAS100'].includes(result.market))return;
  const p=result.market==='XAUUSD'?'radarXau':'radarNas',set=(suffix,value)=>{const el=$(p+suffix);if(el)el.textContent=value};
  set('State',tickIsStale(result.tick)?'STALE':(result.tick.marketState==='closed'?'MARKET CLOSED':'SCANNED'));set('Price',fmt(result.tick.mid));set('Bias',result.analysis.bias);set('Setups',String(result.analysis.results.length));
  const best=result.analysis.results[0];set('Best',best?best.side.toUpperCase()+' · '+best.type+' · '+best.rr+' R:R':'No qualifying setup detected');
@@ -738,6 +743,7 @@ function renderRadar(result){
  const card=$(p);if(card)card.dataset.market=result.market;
 }
 function renderRadarError(market,error){
+ if(!['XAUUSD','NAS100'].includes(market))return;
  const p=market==='XAUUSD'?'radarXau':'radarNas',set=(suffix,value)=>{const el=$(p+suffix);if(el)el.textContent=value};
  set('State','UNAVAILABLE');set('Price','—');set('Bias','Unavailable');set('Setups','—');set('Best',error.message);set('Time','Last scan failed');
 }
