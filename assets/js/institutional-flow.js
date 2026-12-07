@@ -8,7 +8,7 @@ function istTime(seconds){return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia
 function updateCandleTimer(){const el=$('candleTimer');if(!el)return;const now=Math.floor(Date.now()/1000),duration=timeframeSeconds(state.tf),start=Math.floor(now/duration)*duration,end=start+duration,left=end-now;el.textContent=state.tf.toUpperCase()+' · '+istTime(start)+'–'+istTime(end)+' IST · closes in '+String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');el.title='Current '+state.tf+' candle start and close times in India Standard Time';}
 const savedMarket=(()=>{try{return localStorage.getItem('ictflow:selected-market')}catch(e){return null}})();
 const savedTimeframe=(()=>{try{const tf=localStorage.getItem('ictflow:selected-timeframe');return ['1m','5m','15m','1h','4h'].includes(tf)?tf:'1m'}catch(e){return '1m'}})();
-const state={market:['XAUUSD','NAS100','USDJPY','EURUSD','BTCUSD'].includes(savedMarket)?savedMarket:'XAUUSD',tf:savedTimeframe,symbol:null,scan:[],timer:null,chart:null,candleSeries:null,lines:[],lineMap:new Map(),hub:null,subscribedSymbol:null,liveCandle:null,chartHasData:false,chartLastTime:null,pendingLiveCandle:null,liveFrame:null,lastPriceLine:null,lastTickAt:0,alertsEnabled:false,alerted:new Set(),overlay:null,chartZones:[],overlayFrame:null,overlayTimer:null,scanning:false,scanRequested:false,xray:null,lastLivePrice:null,lastTickDirection:'WAITING',lastFlowAt:0,flowEvents:[],tickUiFrame:null,pendingTickUi:null,chartReadyForTicks:false};
+const state={market:['XAUUSD','NAS100','USDJPY','EURUSD','BTCUSD'].includes(savedMarket)?savedMarket:'XAUUSD',tf:savedTimeframe,symbol:null,scan:[],timer:null,chart:null,candleSeries:null,lines:[],lineMap:new Map(),hub:null,subscribedSymbol:null,liveCandle:null,chartHasData:false,chartLastTime:null,pendingLiveCandle:null,liveFrame:null,lastPriceLine:null,lastTickAt:0,alertsEnabled:false,alerted:new Set(),overlay:null,chartZones:[],overlayNodes:new Map(),overlayFrame:null,overlayTimer:null,scanning:false,scanRequested:false,xray:null,lastLivePrice:null,lastTickDirection:'WAITING',lastFlowAt:0,flowEvents:[],tickUiFrame:null,pendingTickUi:null,chartReadyForTicks:false};
 const candidates={XAUUSD:['XAUUSD','GOLD'],NAS100:['NAS100','US100','USTEC','NASDAQ100','NDX100','NQ100','NAS100.cash']};
 async function get(url, timeoutMs = 10000) {
  const controller = new AbortController();
@@ -467,7 +467,7 @@ function resetChartForMarket(){
  if(state.tickUiFrame!==null){cancelAnimationFrame(state.tickUiFrame);state.tickUiFrame=null}
  if(state.overlayTimer!==null){clearTimeout(state.overlayTimer);state.overlayTimer=null}
  state.chartReadyForTicks=false;state.pendingTickUi=null;
- state.chartZones=[];state.pendingLiveCandle=null;state.liveCandle=null;
+ state.chartZones=[];state.overlayNodes.clear();state.pendingLiveCandle=null;state.liveCandle=null;
  state.chartHasData=false;state.chartLastTime=null;
  if(state.overlay)state.overlay.replaceChildren();
  if(!state.chart||!state.candleSeries)return;
@@ -506,19 +506,27 @@ function ensureChartLibrary(){
 }
 function redrawChartOverlays(){
  if(!state.overlay||!state.candleSeries||!state.chart)return;
- const fragment=document.createDocumentFragment(),timeScale=state.chart.timeScale(),chartWidth=state.overlay.clientWidth;
+ const fragment=document.createDocumentFragment(),timeScale=state.chart.timeScale(),chartWidth=state.overlay.clientWidth,visible=new Set();
  state.chartZones.forEach((item,i)=>{
+  const key=[item.kind,item.side,item.time,item.label,(item.zone||[]).join(':')].join('|');
   const top=state.candleSeries.priceToCoordinate(Math.max(...item.zone)),bottom=state.candleSeries.priceToCoordinate(Math.min(...item.zone));
   const timeX=Number.isFinite(item.time)?timeScale.timeToCoordinate(item.time):null;
   if(top===null||bottom===null||timeX===null||!Number.isFinite(top)||!Number.isFinite(bottom)||!Number.isFinite(timeX)||timeX>=chartWidth-56)return;
   const left=Math.max(0,timeX),rightInset=56,width=Math.max(0,chartWidth-left-rightInset);
   if(width<2)return;
-  const band=document.createElement('div');band.className='chart-zone '+item.side+(item.kind==='fvg'?' chart-fvg-zone':'');
+  visible.add(key);
+  let band=state.overlayNodes.get(key);
+  if(!band){
+   band=document.createElement('div');band.className='chart-zone '+item.side+(item.kind==='fvg'?' chart-fvg-zone':'');
+   const label=document.createElement('span');band.appendChild(label);state.overlayNodes.set(key,band);
+  }
+  band.firstElementChild.textContent=item.label;
   band.style.left=left+'px';band.style.right='auto';band.style.width=width+'px';
   band.style.top=Math.min(top,bottom)+'px';band.style.height=Math.max(3,Math.abs(bottom-top))+'px';
   band.style.opacity=String(item.kind==='fvg'?.32:Math.max(.48,.82-i*.04));
-  const label=document.createElement('span');label.textContent=item.label;band.appendChild(label);fragment.appendChild(band);
+  fragment.appendChild(band);
  });
+ for(const [key,node] of state.overlayNodes){if(!visible.has(key)){node.remove();state.overlayNodes.delete(key)}}
  state.overlay.replaceChildren(fragment);
 }
 function scheduleChartOverlayRedraw(){
