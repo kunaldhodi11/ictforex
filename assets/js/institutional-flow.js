@@ -32,8 +32,7 @@ function updateLiveTick(tick){
  if(!tick||!tick.symbol||String(tick.symbol).toUpperCase()!==String(state.symbol||'').toUpperCase())return;
  const mid=num(tick.mid);if(mid===null)return;
  if(tickIsStale(tick)){$('feedState').textContent='STALE FEED';$('quoteAge').textContent=age(tick.timestamp);return}
- $('price').textContent=fmt(mid);
- state.lastTickAt=Date.now();queueLiveCandle(mid,tick.timestamp);state.pendingTickUiPrice=mid;if(state.tickUiFrame===null){state.tickUiFrame=requestAnimationFrame(()=>{state.tickUiFrame=null;const latest=state.pendingTickUiPrice;state.pendingTickUiPrice=null;if(latest!==null){updateLiveXray(latest);updateTickPressurePanels()}})}
+ state.lastTickAt=Date.now();queueLiveCandle(mid,tick.timestamp);state.pendingTickUiPrice=mid;if(state.tickUiFrame===null){state.tickUiFrame=requestAnimationFrame(()=>{state.tickUiFrame=null;const latest=state.pendingTickUiPrice;state.pendingTickUiPrice=null;if(latest!==null){$('price').textContent=fmt(latest);updateLiveXray(latest);updateTickPressurePanels()}})}
  if(tick.dayDiffPercent!==undefined&&tick.dayDiffPercent!==null){$('change').textContent=(tick.dayDiffPercent>0?'+':'')+Number(tick.dayDiffPercent).toFixed(2)+'%';$('change').style.color=Number(tick.dayDiffPercent)>=0?'var(--green)':'var(--red)'}
  if(tick.marketState)$('marketStatus').textContent=tick.marketState;
  $('quoteAge').textContent=tick.timestamp?age(tick.timestamp):'Live tick received';
