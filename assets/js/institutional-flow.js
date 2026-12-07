@@ -833,7 +833,7 @@ if(modeToggle)modeToggle.addEventListener('click',()=>setTerminalMode(document.b
 document.querySelectorAll('.market').forEach(btn=>{btn.classList.toggle('active',btn.dataset.market===state.market);btn.addEventListener('click',()=>{document.querySelectorAll('.market').forEach(x=>x.classList.remove('active'));btn.classList.add('active');state.market=btn.dataset.market;try{localStorage.setItem('ictflow:selected-market',state.market)}catch(e){}state.symbol=null;state.lastData=null;state.lastTickAt=0;state.liveCandle=null;state.pendingLiveCandle=null;if(window.loadOfficialTradingViewChart)window.loadOfficialTradingViewChart(state.market,state.tf);resetChartForMarket();scan()})});
 $('timeframe').value=state.tf;$('timeframe').disabled=false;$('timeframe').addEventListener('change',()=>{const selected=$('timeframe').value;state.tf=['1m','5m','15m','1h','4h'].includes(selected)?selected:'1m';try{localStorage.setItem('ictflow:selected-timeframe',state.tf)}catch(e){}if(window.loadOfficialTradingViewChart)window.loadOfficialTradingViewChart(state.market,state.tf);resetChartForMarket();updateCandleTimer();scan()});
 $('refresh').addEventListener('click',()=>{
- scan();
+ scan(true).then(scanRadarInBackground);
  if(!window.LightweightCharts){
   ensureChartLibrary().then(()=>{
    const status=$('chartStatus');if(status)status.textContent=state.lastData?'CHART READY · DATA LOADED':'CHART READY · WAITING FOR DATA';
