@@ -617,7 +617,7 @@ async function loadOlderCandles(){
  try{
   let rows=[];
   if(firestoreReady){
-   rows=await window.ICT_FIRESTORE_HISTORY.fetchOlder({market:state.market,before,limit:1000});
+   rows=await window.ICT_FIRESTORE_HISTORY.fetchOlder({market:state.market,interval:state.tf,before,limit:1000});
   }else{
    const url=new URL(base,window.location.href);
    url.searchParams.set('symbol',symbol);url.searchParams.set('market',state.market);
