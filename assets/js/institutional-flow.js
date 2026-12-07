@@ -526,7 +526,7 @@ function redrawChartOverlays(){
   band.style.opacity=String(item.kind==='fvg'?.32:Math.max(.48,.82-i*.04));
   fragment.appendChild(band);
  });
- for(const [key,node] of state.overlayNodes){if(!visible.has(key)){node.remove();state.overlayNodes.delete(key)}}
+ for(const [key,node] of state.overlayNodes){if(!visible.has(key))node.style.display='none';else node.style.display=''}
  state.overlay.replaceChildren(fragment);
 }
 function scheduleChartOverlayRedraw(){
