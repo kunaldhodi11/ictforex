@@ -1,20 +1,20 @@
 /**
- * ICT Forex live 1-minute candle recorder.
- * Runs from GitHub Actions on a 5-minute schedule; the laptop/browser is not involved.
- * Stores only closed candles in Firestore and catches up from the latest stored timestamp.
+ * ICT Forex candle recorder.
+ * Scheduled by GitHub Actions every five minutes; it does not depend on a user's device.
+ * Stores closed 1m candles and UTC-aligned 5m/15m/1h/4h candles in Firestore.
  */
 const admin = require("firebase-admin");
 
 const API = "https://biquote.io/api";
-const POLL_MARKETS = {
+const MARKETS = {
   XAUUSD: ["XAUUSD"],
   NAS100: ["USTEC", "US100", "NAS100", "NASDAQ100", "NDX100", "NQ100", "NAS100.cash"],
-  US30: ["US30", "DJI30", "DOW30", "US30.cash"],
+  US30: ["US30", "DJI30", "US30.cash"],
   USDJPY: ["USDJPY"],
   EURUSD: ["EURUSD"],
   BTCUSD: ["BTCUSD"]
 };
-const INTERVAL_SECONDS = 60;
+const TIMEFRAMES = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400 };
 const HISTORY_LIMIT = 300;
 const FETCH_TIMEOUT_MS = 10000;
 
@@ -38,9 +38,7 @@ async function fetchJson(url) {
 }
 
 function toEpochSeconds(value) {
-  if (typeof value === "number" && Number.isFinite(value)) {
-    return Math.floor(value > 1e12 ? value / 1000 : value);
-  }
+  if (typeof value === "number" && Number.isFinite(value)) return Math.floor(value > 1e12 ? value / 1000 : value);
   if (typeof value === "string" && /^\d+(?:\.\d+)?$/.test(value.trim())) {
     const n = Number(value);
     return Math.floor(n > 1e12 ? n / 1000 : n);
@@ -58,12 +56,26 @@ function normalizeBar(raw, nowSeconds) {
   const close = Number(raw.close ?? raw.c);
   if (!Number.isFinite(time) || ![open, high, low, close].every(Number.isFinite)) return null;
   if (high < Math.max(open, close) || low > Math.min(open, close) || high < low) return null;
-  // Prefer the provider's explicit closed/open marker. If absent, use candle time.
-  const closed = typeof raw.isOpen === "boolean"
-    ? !raw.isOpen
-    : time + INTERVAL_SECONDS <= nowSeconds - 3;
-  if (!closed) return null;
-  return { time, open, high, low, close };
+  const closed = typeof raw.isOpen === "boolean" ? !raw.isOpen : time + 60 <= nowSeconds - 3;
+  return closed ? { time, open, high, low, close } : null;
+}
+
+function aggregateBars(bars, seconds) {
+  const buckets = new Map();
+  for (const bar of bars) {
+    const time = Math.floor(bar.time / seconds) * seconds;
+    const item = buckets.get(time);
+    if (!item) buckets.set(time, { time, open: bar.open, high: bar.high, low: bar.low, close: bar.close, lastMinute: bar.time });
+    else {
+      item.high = Math.max(item.high, bar.high);
+      item.low = Math.min(item.low, bar.low);
+      if (bar.time >= item.lastMinute) {
+        item.close = bar.close;
+        item.lastMinute = bar.time;
+      }
+    }
+  }
+  return Array.from(buckets.values()).sort((a, b) => a.time - b.time);
 }
 
 async function resolveSymbol(market, aliases, activeNames) {
@@ -87,50 +99,49 @@ async function getActiveNames() {
     const rows = Array.isArray(payload) ? payload : (payload.items || payload.symbols || []);
     return new Set(rows.map((row) => String(row.name || row.symbol || "").toUpperCase()));
   } catch (error) {
-    log("Active-symbol list unavailable; will probe configured aliases", { error: error.message });
+    log("Active-symbol list unavailable; probing configured aliases", { error: error.message });
     return new Set();
   }
 }
 
-async function recordMarket(db, market, aliases, activeNames) {
-  const symbol = await resolveSymbol(market, aliases, activeNames);
-  const payload = await fetchJson(
-    API + "/" + encodeURIComponent(symbol) + "/ohlc?interval=1m&limit=" + HISTORY_LIMIT
-  );
-  const rows = Array.isArray(payload) ? payload : (payload.bars || payload.data || payload.candles || []);
-  if (!Array.isArray(rows) || !rows.length) throw new Error("No 1m OHLC bars returned for " + market);
+async function getRecorderStartTime(db) {
+  const ref = db.collection("marketRecorderMeta").doc("global");
+  return db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    if (snapshot.exists && Number.isFinite(Number(snapshot.get("startedAt")))) {
+      return Number(snapshot.get("startedAt"));
+    }
+    const startedAt = Math.floor(Date.now() / 1000);
+    transaction.set(ref, {
+      startedAt,
+      project: "ict-forex",
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    return startedAt;
+  });
+}
 
-  const bars = rows.map((row) => normalizeBar(row, Math.floor(Date.now() / 1000)))
-    .filter(Boolean)
-    .sort((a, b) => a.time - b.time);
-  if (!bars.length) {
-    log("No completed candles available", { market, symbol });
-    return 0;
-  }
-
-  const collection = db.collection("marketCandles").doc(market).collection("bars");
+async function writeNewBars(db, market, symbol, timeframe, bars, startedAt) {
+  const seconds = TIMEFRAMES[timeframe];
+  const collection = db.collection("marketCandles").doc(market).collection("bars_" + timeframe);
   const latestSnapshot = await collection.orderBy("time", "desc").limit(1).get();
   const latestStoredTime = latestSnapshot.empty ? null : Number(latestSnapshot.docs[0].get("time"));
 
-  // First run starts recording from now; it does not import the provider's old archive.
-  // Later runs catch up any missing closed 1m bars still available in the provider's 300-bar window.
-  const freshBars = latestStoredTime === null
-    ? [bars[bars.length - 1]]
-    : bars.filter((bar) => bar.time > latestStoredTime);
+  // Never seed pre-activation archive data. A timeframe candle is eligible only if it closes after start.
+  const fresh = bars.filter((bar) =>
+    bar.time + seconds > startedAt &&
+    (latestStoredTime === null || bar.time > latestStoredTime) &&
+    bar.lastMinute + 60 >= bar.time + seconds
+  );
+  if (!fresh.length) return 0;
 
-  if (!freshBars.length) {
-    log("No new candles", { market, symbol, latestStoredTime });
-    return 0;
-  }
-
-  for (let offset = 0; offset < freshBars.length; offset += 400) {
+  for (let offset = 0; offset < fresh.length; offset += 400) {
     const batch = db.batch();
-    freshBars.slice(offset, offset + 400).forEach((bar) => {
-      const ref = collection.doc(String(bar.time));
-      batch.set(ref, {
+    fresh.slice(offset, offset + 400).forEach((bar) => {
+      batch.set(collection.doc(String(bar.time)), {
         market,
         symbol,
-        timeframe: "1m",
+        timeframe,
         time: bar.time,
         open: bar.open,
         high: bar.high,
@@ -142,15 +153,33 @@ async function recordMarket(db, market, aliases, activeNames) {
     });
     await batch.commit();
   }
+  return fresh.length;
+}
 
-  log("Saved completed candles", {
-    market,
-    symbol,
-    count: freshBars.length,
-    firstTime: freshBars[0].time,
-    lastTime: freshBars[freshBars.length - 1].time
-  });
-  return freshBars.length;
+async function recordMarket(db, market, aliases, activeNames, startedAt) {
+  const symbol = await resolveSymbol(market, aliases, activeNames);
+  const payload = await fetchJson(
+    API + "/" + encodeURIComponent(symbol) + "/ohlc?interval=1m&limit=" + HISTORY_LIMIT
+  );
+  const rows = Array.isArray(payload) ? payload : (payload.bars || payload.data || payload.candles || []);
+  if (!Array.isArray(rows) || !rows.length) throw new Error("No 1m OHLC bars returned for " + market);
+
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const bars1m = rows.map((row) => normalizeBar(row, nowSeconds))
+    .filter(Boolean)
+    .sort((a, b) => a.time - b.time);
+  if (!bars1m.length) {
+    log("No completed 1m candles available", { market, symbol });
+    return {};
+  }
+
+  const saved = {};
+  for (const [timeframe, seconds] of Object.entries(TIMEFRAMES)) {
+    const aggregated = timeframe === "1m" ? bars1m : aggregateBars(bars1m, seconds);
+    saved[timeframe] = await writeNewBars(db, market, symbol, timeframe, aggregated, startedAt);
+  }
+  log("Market recorder result", { market, symbol, saved });
+  return saved;
 }
 
 async function main() {
@@ -158,36 +187,30 @@ async function main() {
   if (!rawCredentials) throw new Error("Missing FIREBASE_SERVICE_ACCOUNT_JSON GitHub Actions secret.");
   const serviceAccount = JSON.parse(rawCredentials);
   const projectId = process.env.FIREBASE_PROJECT_ID || serviceAccount.project_id;
-  if (!projectId) throw new Error("Firebase project ID is missing from service account or environment.");
+  if (!projectId) throw new Error("Firebase project ID is missing.");
 
-  admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount),
-    projectId
-  });
+  admin.initializeApp({ credential: admin.credential.cert(serviceAccount), projectId });
   const db = admin.firestore();
+  const startedAt = await getRecorderStartTime(db);
   const activeNames = await getActiveNames();
+  const entries = Object.entries(MARKETS);
   const results = await Promise.allSettled(
-    Object.entries(POLL_MARKETS).map(([market, aliases]) => recordMarket(db, market, aliases, activeNames))
+    entries.map(([market, aliases]) => recordMarket(db, market, aliases, activeNames, startedAt))
   );
 
   const summary = {};
-  let savedTotal = 0;
-  let failed = 0;
+  let failures = 0;
   results.forEach((result, index) => {
-    const market = Object.keys(POLL_MARKETS)[index];
-    if (result.status === "fulfilled") {
-      summary[market] = { saved: result.value };
-      savedTotal += result.value;
-    } else {
+    const market = entries[index][0];
+    if (result.status === "fulfilled") summary[market] = result.value;
+    else {
+      failures += 1;
       summary[market] = { error: result.reason && result.reason.message ? result.reason.message : String(result.reason) };
-      failed += 1;
       log("Market recording failed", { market, error: summary[market].error });
     }
   });
-  log("Recorder cycle finished", { projectId, savedTotal, failed, summary });
-  if (failed === Object.keys(POLL_MARKETS).length) {
-    throw new Error("Recorder failed for every configured market.");
-  }
+  log("Recorder cycle finished", { projectId, startedAt, failures, summary });
+  if (failures === entries.length) throw new Error("Recorder failed for every configured market.");
 }
 
 main().catch((error) => {
