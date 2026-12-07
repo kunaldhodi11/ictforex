@@ -499,6 +499,28 @@
 <script defer src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
 <script src="/assets/js/institutional-flow.js?v=20261207-single-chart1" defer></script>
+<script>
+// Auto-Sync Bridge: Connects existing setup list output to the Neon Trade Ticket Card
+document.addEventListener('DOMContentLoaded', () => {
+  const syncTicket = () => {
+    const firstSetup = document.querySelector('#bullishList .setup-card, #bearishList .setup-card, #bullishList article, #bearishList article');
+    const entryEl = document.getElementById('ticketEntry');
+    const slEl = document.getElementById('ticketSl');
+    const tpEl = document.getElementById('ticketTp');
+    if (!firstSetup || !entryEl) return;
+    const text = firstSetup.innerText || '';
+    const entryMatch = text.match(/Entry[:\s]+([0-9.,]+)/i);
+    const slMatch = text.match(/(?:SL|Stop)[:\s]+([0-9.,]+)/i);
+    const tpMatch = text.match(/(?:TP1|TP|Target)[:\s]+([0-9.,]+)/i);
+    if (entryMatch) entryEl.textContent = entryMatch[1];
+    if (slMatch) slEl.textContent = slMatch[1];
+    if (tpMatch) tpEl.textContent = tpMatch[1];
+  };
+  const observer = new MutationObserver(syncTicket);
+  const setupContainer = document.getElementById('setupList');
+  if (setupContainer) observer.observe(setupContainer, { childList: true, subtree: true });
+});
+</script>
 
 </body>
 </html>
