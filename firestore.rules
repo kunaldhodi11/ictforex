@@ -4,8 +4,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Public market chart history is read-only; recorder writes use Firebase Admin SDK.
-    match /marketCandles/{market}/bars/{barId} {
-      allow read: if true;
+    match /marketCandles/{market}/{barCollection}/{barId} {
+      allow read: if barCollection in ['bars_1m', 'bars_5m', 'bars_15m', 'bars_1h', 'bars_4h'];
       allow write: if false;
     }
 
