@@ -676,3 +676,52 @@ footer{color:#a99b7c!important;border-top-color:rgba(211,174,94,.2)!important}
 @media(max-width:650px){
  h1,h2,h3,.panel-head h3{ text-shadow:none }
 }
+
+
+/* Brilliant champagne-gold + diamond glow finish (static highlights; chart-safe) */
+:root{
+ --gold:#ffd978!important;
+ --line:rgba(255,211,112,.34)!important;
+}
+body{
+ background-image:
+  radial-gradient(2px 2px at 7% 11%,rgba(255,255,255,.92) 45%,transparent 100%),
+  radial-gradient(2px 2px at 18% 38%,rgba(255,224,154,.9) 45%,transparent 100%),
+  radial-gradient(1.5px 1.5px at 38% 17%,rgba(255,255,255,.8) 45%,transparent 100%),
+  radial-gradient(2px 2px at 67% 31%,rgba(255,225,157,.88) 45%,transparent 100%),
+  radial-gradient(1.5px 1.5px at 91% 13%,rgba(255,255,255,.9) 45%,transparent 100%),
+  radial-gradient(2px 2px at 79% 68%,rgba(255,220,140,.82) 45%,transparent 100%),
+  radial-gradient(1.5px 1.5px at 24% 83%,rgba(255,255,255,.78) 45%,transparent 100%),
+  radial-gradient(680px 380px at 50% 0%,rgba(224,174,67,.2),transparent 72%),
+  radial-gradient(520px 360px at 0% 65%,rgba(171,125,37,.13),transparent 72%),
+  linear-gradient(145deg,#050505 0%,#171108 45%,#070707 100%)!important;
+}
+.hero h1,.section-head h2,.panel-head h3,.radar-heading h2,.brand span{
+ text-shadow:0 0 9px rgba(255,215,125,.28),0 0 24px rgba(230,177,69,.18);
+}
+.eyebrow,.section-head .eyebrow,.panel-head .eyebrow{
+ color:#ffdc87!important;text-shadow:0 0 12px rgba(255,211,112,.48);
+}
+.top,.top-nav-wrap{
+ box-shadow:0 4px 24px rgba(226,174,67,.13),0 1px 0 rgba(255,226,161,.2);
+}
+.market-radar,.toolbar,.simple-overview,.stats article,.chart-panel,.board,.xray,.lower>.panel,.trade-ticket-card{
+ border-color:rgba(255,211,112,.42)!important;
+ box-shadow:0 0 0 1px rgba(255,221,151,.045),0 10px 34px rgba(0,0,0,.48),0 0 20px rgba(230,177,69,.09),inset 0 1px 0 rgba(255,236,190,.12)!important;
+}
+.market.active,.market-pills .market.active,.refresh{
+ border-color:#ffdc83!important;
+ box-shadow:0 0 12px rgba(255,211,112,.32),0 0 27px rgba(222,167,58,.18),inset 0 0 12px rgba(255,230,170,.1)!important;
+}
+.tag,.live-pill-badge,.chart-clock,.candle-clock{
+ box-shadow:0 0 10px rgba(255,211,112,.1);
+}
+#marketChart,#tradingview_chart.tradingview-chart-host{
+ border-color:rgba(255,215,125,.35)!important;
+ box-shadow:0 0 18px rgba(230,177,69,.11),inset 0 0 14px rgba(255,220,150,.025);
+}
+.trade-ticket-card{box-shadow:0 0 25px rgba(236,184,75,.17),inset 0 1px 0 rgba(255,238,195,.14)!important}
+@media(max-width:650px){
+ body{background-attachment:scroll}
+ .market-radar,.toolbar,.stats article,.chart-panel,.board,.xray,.lower>.panel{box-shadow:0 7px 20px rgba(0,0,0,.38),0 0 12px rgba(230,177,69,.07)!important}
+}
