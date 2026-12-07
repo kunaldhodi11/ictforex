@@ -2,26 +2,29 @@
 
 ## What it does
 
-- GitHub Actions runs the collector every five minutes on GitHub-hosted infrastructure. Your laptop, browser, and Flow Terminal page do not need to stay open.
-- The collector requests 1-minute OHLC history for XAUUSD, NAS100, US30, USDJPY, EURUSD, and BTCUSD, then builds closed 5m/15m/1h/4h candles from those 1m bars.
-- It stores completed 1-minute candles in the existing Firebase project `ict-forex`, under `marketCandles/{MARKET}/bars_{1m|5m|15m|1h|4h}/{UNIX_SECONDS}`.
-- The first successful run stores only the latest completed candle, so it starts recording from activation time rather than importing an old archive. Later runs catch up from the last stored timestamp, using the provider's most recent 300 1-minute bars.
-- The terminal reads historical candles directly from Firestore in read-only mode; live quotes and the ICT scanner remain on their existing provider flow.
+- GitHub Actions runs the collector every five minutes. Your laptop, browser, and Flow Terminal page do not need to stay open.
+- The collector requests recent 1-minute OHLC bars for XAUUSD, NAS100, US30, USDJPY, EURUSD, and BTCUSD.
+- Firestore stores only completed 1-minute candles at `marketCandles/{MARKET}/bars_1m/{UNIX_SECONDS}`.
+- The chart creates 5m, 15m, 1h, and 4h candles from the saved 1m data when older history is requested. This reduces Firestore writes and avoids storing duplicate timeframe candles.
+- The first successful run starts recording from activation time; it does not import the provider's old archive. Later runs catch up from the latest saved timestamp, subject to the provider's 300-bar response window.
+- The terminal reads history from Firestore in browser read-only mode. Live quotes and the ICT scanner continue using their existing provider flow.
+
+## Important timing and limits
+
+- GitHub Actions scheduled workflows have a five-minute minimum interval and can start late. This is not a guaranteed one-minute real-time feed.
+- Each run can recover only the most recent 300 one-minute bars returned by the provider. A longer provider outage may leave a gap.
+- Firestore free-tier reads and writes still have daily limits. Browsing long 4h history may require more reads because those bars are aggregated from 1m records.
+- The scanner's multi-timeframe historical lookback is a separate follow-up; this change adds chart history only.
 
 ## One-time account setup
 
-1. In Firebase Console, create the default **Cloud Firestore** database in **Production mode** if it does not already exist. Choose a nearby supported location; the database location cannot be changed later.
-2. Create a Firebase/Google Cloud service account for this recorder with only the **Cloud Datastore User** role (or the minimum Firestore data read/write permissions available in IAM). Generate a JSON key.
-3. In the GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret**. Name it exactly `FIREBASE_SERVICE_ACCOUNT_JSON` and paste the complete JSON key file contents as the secret value. Never commit the JSON key or paste it into chat.
-4. Merge the recorder pull request to `main`. Then open **Actions → ICT Forex Live Candle Recorder → Run workflow** once to test the first collection. Scheduled runs then continue every five minutes.
+1. Open the Firestore page for project `ict-forex`: https://console.firebase.google.com/project/ict-forex/firestore
+2. Confirm that a Firestore database exists. If creating one, choose the location carefully because it cannot be changed later.
+3. Create a service account with the minimum Firestore write permission needed by the recorder, and download its JSON key.
+4. In GitHub repository Settings → Secrets and variables → Actions, create the repository secret `FIREBASE_SERVICE_ACCOUNT_JSON`. Paste the JSON file contents into GitHub's secret field. Never commit the key or send it in chat.
+5. Publish the repository's `firestore.rules` rules to the Firebase project. Browser clients should have read-only access to `marketCandles/{market}/bars_1m`; browser writes remain denied.
+6. Only after the code is reviewed and merged into `main`, run the workflow manually from GitHub Actions and inspect its logs and Firestore documents.
 
-## Firestore security rules
+## Security
 
-The rule added for the `bars_1m`, `bars_5m`, `bars_15m`, `bars_1h`, and `bars_4h` subcollections permits public reads of market candle data and denies all browser writes. The collector uses its server service account; Admin SDK writes do not depend on public client rules.
-
-## Free-tier and reliability notes
-
-- This avoids Cloud Run and does not require linking a Google Cloud billing account. GitHub documents standard hosted runner usage as free for public repositories.
-- Firestore's current free quota is 20,000 document writes/day, 50,000 reads/day, and 1 GiB stored data. Six markets at one 1-minute candle per minute are about 8,640 new candle documents/day before chart reads.
-- GitHub Actions schedules have a 5-minute minimum interval and can be delayed or dropped during platform load. This is a low-cost recorder, not a guaranteed real-time feed. Each run attempts to catch up using the latest 300 provider candles; outages longer than the provider's available lookback can leave gaps.
-- The provider's availability, symbol aliases, API limits, and returned OHLC schema must be verified in a live workflow run before calling the recorder operational.
+The browser Firebase configuration is public client configuration, not an admin credential. The recorder uses the service-account JSON only as a GitHub Actions secret. Firebase Admin SDK writes bypass Firestore client rules; browser writes are explicitly denied for market candle history.
