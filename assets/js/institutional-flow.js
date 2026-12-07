@@ -506,28 +506,27 @@ function ensureChartLibrary(){
 }
 function redrawChartOverlays(){
  if(!state.overlay||!state.candleSeries||!state.chart)return;
- const fragment=document.createDocumentFragment(),timeScale=state.chart.timeScale(),chartWidth=state.overlay.clientWidth,visible=new Set();
+ const timeScale=state.chart.timeScale(),chartWidth=state.overlay.clientWidth,visible=new Set();
  state.chartZones.forEach((item,i)=>{
   const key=[item.kind,item.side,item.time,item.label,(item.zone||[]).join(':')].join('|');
   const top=state.candleSeries.priceToCoordinate(Math.max(...item.zone)),bottom=state.candleSeries.priceToCoordinate(Math.min(...item.zone));
   const timeX=Number.isFinite(item.time)?timeScale.timeToCoordinate(item.time):null;
   if(top===null||bottom===null||timeX===null||!Number.isFinite(top)||!Number.isFinite(bottom)||!Number.isFinite(timeX)||timeX>=chartWidth-56)return;
-  const left=Math.max(0,timeX),rightInset=56,width=Math.max(0,chartWidth-left-rightInset);
+  const left=Math.max(0,timeX),width=Math.max(0,chartWidth-left-56);
   if(width<2)return;
   visible.add(key);
   let band=state.overlayNodes.get(key);
   if(!band){
    band=document.createElement('div');band.className='chart-zone '+item.side+(item.kind==='fvg'?' chart-fvg-zone':'');
-   const label=document.createElement('span');band.appendChild(label);state.overlayNodes.set(key,band);
+   const label=document.createElement('span');band.appendChild(label);
+   state.overlay.appendChild(band);state.overlayNodes.set(key,band);
   }
-  band.firstElementChild.textContent=item.label;
-  band.style.left=left+'px';band.style.right='auto';band.style.width=width+'px';
-  band.style.top=Math.min(top,bottom)+'px';band.style.height=Math.max(3,Math.abs(bottom-top))+'px';
-  band.style.opacity=String(item.kind==='fvg'?.32:Math.max(.48,.82-i*.04));
-  fragment.appendChild(band);
+  const label=band.firstElementChild;
+  if(label.textContent!==item.label)label.textContent=item.label;
+  const styles={display:'',left:left+'px',right:'auto',width:width+'px',top:Math.min(top,bottom)+'px',height:Math.max(3,Math.abs(bottom-top))+'px',opacity:String(item.kind==='fvg'?.32:Math.max(.48,.82-i*.04))};
+  for(const [name,value] of Object.entries(styles)){if(band.style[name]!==value)band.style[name]=value}
  });
- for(const [key,node] of state.overlayNodes){if(!visible.has(key))node.style.display='none';else node.style.display=''}
- state.overlay.replaceChildren(fragment);
+ for(const [key,node] of state.overlayNodes){if(!visible.has(key)&&node.style.display!=='none')node.style.display='none'}
 }
 function scheduleChartOverlayRedraw(){
  // Keep overlays on the same animation-frame cadence as chart interactions so
