@@ -725,3 +725,24 @@ body{
  body{background-attachment:scroll}
  .market-radar,.toolbar,.stats article,.chart-panel,.board,.xray,.lower>.panel{box-shadow:0 7px 20px rgba(0,0,0,.38),0 0 12px rgba(230,177,69,.07)!important}
 }
+
+
+/* Premium gold chart chamber: subtle metallic depth behind the live candles */
+#marketChart{
+ background:
+  radial-gradient(ellipse at 50% 0%,rgba(189,145,53,.13),transparent 66%),
+  linear-gradient(145deg,#171208 0%,#0d0c09 52%,#090b0e 100%)!important;
+ border:1px solid rgba(255,218,132,.48)!important;
+ box-shadow:0 0 0 1px rgba(255,231,177,.06),0 0 26px rgba(206,157,54,.16),inset 0 0 35px rgba(206,157,54,.07)!important;
+}
+#marketChart canvas{filter:drop-shadow(0 0 1px rgba(255,221,143,.08))}
+#ict-chart-panel,#tradingview-panel{
+ background:radial-gradient(ellipse at 50% 0%,rgba(190,145,53,.09),transparent 68%),linear-gradient(145deg,rgba(28,22,12,.98),rgba(9,11,14,.98))!important;
+ border-color:rgba(255,215,125,.42)!important;
+ box-shadow:0 0 22px rgba(202,153,55,.12),inset 0 1px 0 rgba(255,235,185,.1)!important;
+}
+#tradingview_chart.tradingview-chart-host{
+ background:linear-gradient(145deg,#171208,#090b0e)!important;
+ border-color:rgba(255,215,125,.46)!important;
+ box-shadow:0 0 24px rgba(202,153,55,.15),inset 0 0 22px rgba(202,153,55,.06)!important;
+}
