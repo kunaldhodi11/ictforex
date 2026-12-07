@@ -8,8 +8,9 @@ function istTime(seconds){return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia
 function updateCandleTimer(){const el=$('candleTimer');if(!el)return;const now=Math.floor(Date.now()/1000),duration=timeframeSeconds(state.tf),start=Math.floor(now/duration)*duration,end=start+duration,left=end-now;el.textContent=state.tf.toUpperCase()+' · '+istTime(start)+'–'+istTime(end)+' IST · closes in '+String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');el.title='Current '+state.tf+' candle start and close times in India Standard Time';}
 const savedMarket=(()=>{try{return localStorage.getItem('ictflow:selected-market')}catch(e){return null}})();
 const savedTimeframe=(()=>{try{const tf=localStorage.getItem('ictflow:selected-timeframe');return ['1m','5m','15m','1h','4h'].includes(tf)?tf:'1m'}catch(e){return '1m'}})();
-const state={market:['XAUUSD','NAS100','USDJPY','EURUSD','BTCUSD'].includes(savedMarket)?savedMarket:'XAUUSD',tf:savedTimeframe,symbol:null,scan:[],timer:null,chart:null,candleSeries:null,lines:[],lineMap:new Map(),hub:null,subscribedSymbol:null,liveCandle:null,chartHasData:false,chartLastTime:null,pendingLiveCandle:null,liveFrame:null,lastPriceLine:null,lastTickAt:0,alertsEnabled:false,alerted:new Set(),overlay:null,chartZones:[],overlayNodes:new Map(),overlayFrame:null,overlayTimer:null,scanning:false,scanRequested:false,xray:null,lastLivePrice:null,lastTickDirection:'WAITING',lastFlowAt:0,flowEvents:[],tickUiFrame:null,pendingTickUi:null,chartReadyForTicks:false};
-const candidates={XAUUSD:['XAUUSD'],NAS100:['USTEC','US100','NAS100','NASDAQ100','NDX100','NQ100','NAS100.cash'],USDJPY:['USDJPY'],EURUSD:['EURUSD'],BTCUSD:['BTCUSD']};
+const state={market:['XAUUSD','NAS100','US30','USDJPY','EURUSD','BTCUSD'].includes(savedMarket)?savedMarket:'XAUUSD',tf:savedTimeframe,symbol:null,scan:[],timer:null,chart:null,candleSeries:null,lines:[],lineMap:new Map(),hub:null,subscribedSymbol:null,liveCandle:null,chartHasData:false,chartLastTime:null,pendingLiveCandle:null,liveFrame:null,lastPriceLine:null,lastTickAt:0,alertsEnabled:false,alerted:new Set(),overlay:null,chartZones:[],overlayNodes:new Map(),overlayFrame:null,overlayTimer:null,scanning:false,scanRequested:false,xray:null,lastLivePrice:null,lastTickDirection:'WAITING',lastFlowAt:0,flowEvents:[],tickUiFrame:null,pendingTickUi:null,chartReadyForTicks:false};
+const candidates={XAUUSD:['XAUUSD'],NAS100:['USTEC','US100','NAS100','NASDAQ100','NDX100','NQ100','NAS100.cash'],US30:['US30','DJI30','DOW30','US30.cash'],USDJPY:['USDJPY'],EURUSD:['EURUSD'],BTCUSD:['BTCUSD']};
+const marketLabel=market=>({XAUUSD:'GOLD · XAUUSD',NAS100:'NASDAQ · NAS100',US30:'DOW JONES · US30',USDJPY:'USDJPY · USD / JPY',EURUSD:'EURUSD · EUR / USD',BTCUSD:'BITCOIN · BTCUSD'})[market]||market;
 async function get(url, timeoutMs = 10000) {
  const controller = new AbortController();
  const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -134,7 +135,7 @@ async function resolveSymbol(market){
  }));
  const match=probes.find(result=>result.status==='fulfilled');
  if(match)return match.value;
- throw Error(market==='NAS100'?'No supported NAS100/US100 symbol was found in the free feed.':'XAUUSD is not currently available in the feed.');
+ throw Error('No supported '+market+' symbol was found in the free feed. Checked: '+aliases.join(', ')+'.');
 }
 function avg(a){return a.reduce((s,x)=>s+x,0)/(a.length||1)}
 function analyze(bars){
@@ -656,7 +657,7 @@ function drawChart(bars,results){
 function updateSimpleOverview(data){
  const title=$('simpleMarketTitle'),biasEl=$('simpleBias'),explanation=$('simpleExplanation'),situation=$('simpleSituation'),setupEl=$('simpleSetup'),next=$('simpleNextStep');
  if(!title||!biasEl||!explanation||!situation||!setupEl||!next)return;
- const market=data.market==='XAUUSD'?'GOLD · XAUUSD':'NASDAQ · NAS100';
+ const market=marketLabel(data.market);
  title.textContent=market;
  const raw=String(data.analysis.bias||'Unclear'),low=raw.toLowerCase();
  const direction=low.includes('bull')?'BULLISH':low.includes('bear')?'BEARISH':'SIDEWAYS / UNCLEAR';
@@ -671,7 +672,7 @@ function updateSimpleOverview(data){
  next.textContent=best?'Review entry, stop and target · Entry, SL aur target check karein':'Wait for confirmation · Confirmation ka wait karein';
 }
 function updateSimpleUnavailable(error){
- const market=state.market==='XAUUSD'?'GOLD · XAUUSD':'NASDAQ · NAS100';
+ const market=marketLabel(state.market);
  const title=$('simpleMarketTitle'),bias=$('simpleBias'),explanation=$('simpleExplanation'),situation=$('simpleSituation'),setup=$('simpleSetup'),next=$('simpleNextStep');
  if(title)title.textContent=market;
  if(bias){bias.textContent='DATA UNAVAILABLE';bias.className='simple-bias neutral'}
@@ -750,16 +751,16 @@ function renderRadarError(market,error){
 async function scan(selectedOnly=false){
  if(state.scanning){state.scanRequested=true;return}state.scanning=true;
  const scanMarketSelection=state.market,scanTimeframeSelection=state.tf;
-  const markets=selectedOnly?[scanMarketSelection]:['XAUUSD','NAS100'];
+  const markets=selectedOnly?[scanMarketSelection]:['XAUUSD','NAS100','US30','USDJPY','EURUSD','BTCUSD'];
  // Keep the initial/manual radar scan comprehensive, but let the recurring
  // refresh focus on the selected instrument to reduce background CPU/network load.
- $('feedState').textContent=selectedOnly?'REFRESHING '+scanMarketSelection:'SCANNING BOTH MARKETS';$('radarStatus').textContent='SCANNING';const retryButton=$('refresh');if(retryButton)retryButton.textContent='Scanning…';
+ $('feedState').textContent=selectedOnly?'REFRESHING '+scanMarketSelection:'SCANNING ALL MARKETS';$('radarStatus').textContent='SCANNING';const retryButton=$('refresh');if(retryButton)retryButton.textContent='Scanning…';
  $('bullishList').innerHTML='<div class="loading">Scanning bullish setups…</div>';$('bearishList').innerHTML='<div class="loading">Scanning bearish setups…</div>';
  try{
   const results=await Promise.allSettled(markets.map(scanMarket));
   let selected=null,success=0;
   results.forEach((result,i)=>{const market=markets[i];if(result.status==='fulfilled'){success++;renderRadar(result.value);if(market===scanMarketSelection)selected=result.value}else renderRadarError(market,result.reason)});
-  $('radarStatus').textContent=success===markets.length?(markets.length===2?'BOTH MARKETS SCANNED':'SELECTED MARKET UPDATED'):success>0?'PARTIAL DATA':'DATA UNAVAILABLE';
+  $('radarStatus').textContent=success===markets.length?(selectedOnly?'SELECTED MARKET UPDATED':'ALL MARKETS SCANNED'):success>0?'PARTIAL DATA':'DATA UNAVAILABLE';
   if(scanMarketSelection!==state.market||scanTimeframeSelection!==state.tf){state.scanRequested=true;return}
   if(!selected)throw Error(state.market+' scan unavailable. See Market Radar for each market status.');
   state.symbol=selected.symbol;
