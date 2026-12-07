@@ -528,7 +528,30 @@ function initChart(){
  el.replaceChildren();
  state.chart=LightweightCharts.createChart(el,{width:el.clientWidth,height:el.clientHeight,layout:{background:{color:'#0b1420'},textColor:'#91a2b8'},grid:{vertLines:{color:'#172438'},horzLines:{color:'#172438'}},rightPriceScale:{borderColor:'#25364b'},timeScale:{borderColor:'#25364b',timeVisible:true,secondsVisible:false,rightOffset:6,barSpacing:6,minBarSpacing:2},localization:{timeFormatter:time=>{const seconds=typeof time==='number'?time:Math.floor(Date.UTC(time.year,time.month-1,time.day)/1000);return istTime(seconds)+' IST'}},handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{mouseWheel:true,pinch:true,axisPressedMouseMove:{time:false,price:true},axisDoubleClickReset:{time:false,price:true}},kineticScroll:{touch:true,mouse:true},crosshair:{mode:LightweightCharts.CrosshairMode.Normal}});
  state.candleSeries=state.chart.addCandlestickSeries({upColor:'#36d39a',downColor:'#f07878',borderUpColor:'#36d39a',borderDownColor:'#f07878',wickUpColor:'#36d39a',wickDownColor:'#f07878',borderVisible:false});state.lastPriceLine=state.candleSeries.createPriceLine({price:0,title:'LIVE',color:'#d8b66c',lineWidth:1,lineStyle:LightweightCharts.LineStyle.Dashed,axisLabelVisible:true});state.overlay=document.createElement('div');state.overlay.className='chart-overlay';el.appendChild(state.overlay);
- let resizeFrame=null,lastWidth=0,lastHeight=0;new ResizeObserver(()=>{if(resizeFrame!==null)return;resizeFrame=requestAnimationFrame(()=>{resizeFrame=null;const width=Math.round(el.clientWidth),height=Math.round(el.clientHeight);if(!state.chart||width<1||height<1)return;if(width!==lastWidth||height!==lastHeight){lastWidth=width;lastHeight=height;state.chart.applyOptions({width,height})}scheduleChartOverlayRedraw()})}).observe(el);state.chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleChartOverlayRedraw);['wheel','pointerup','touchend'].forEach(type=>el.addEventListener(type,scheduleChartOverlayRedraw,{passive:true}));
+ // Touch/mouse price-axis zoom fallback for Lightweight Charts 4.2.
+  // The library's axis drag is mouse-oriented; this keeps the same gesture usable on phones.
+  const priceScale=()=>state.candleSeries&&state.candleSeries.priceScale();
+  let axisDrag=null,lastAxisTap=0;
+  const axisX=event=>{const scale=priceScale(),axisWidth=scale&&typeof scale.width==='function'?scale.width():0;return event.clientX-el.getBoundingClientRect().left>=el.clientWidth-Math.max(48,axisWidth||64)};
+  const setAxisZoom=margin=>{const scale=priceScale();if(!scale)return;const m=Math.max(.02,Math.min(.42,margin));scale.applyOptions({autoScale:true,scaleMargins:{top:m,bottom:m}});scheduleChartOverlayRedraw()};
+  el.addEventListener('pointerdown',event=>{
+   if(!axisX(event))return;
+   axisDrag={id:event.pointerId,y:event.clientY,margin:state.axisMargin??.12};
+   try{el.setPointerCapture(event.pointerId)}catch(e){}
+   event.preventDefault();event.stopPropagation();
+  },true);
+  el.addEventListener('pointermove',event=>{
+   if(!axisDrag||axisDrag.id!==event.pointerId)return;
+   const height=Math.max(1,el.clientHeight),delta=(event.clientY-axisDrag.y)/height;
+   setAxisZoom(axisDrag.margin+delta*.9);event.preventDefault();event.stopPropagation();
+  },true);
+  const endAxisDrag=event=>{if(axisDrag&&(!event||axisDrag.id===event.pointerId)){axisDrag=null}};
+  el.addEventListener('pointerup',event=>{
+   if(axisDrag&&axisDrag.id===event.pointerId){endAxisDrag(event);const now=Date.now();if(now-lastAxisTap<360&&axisX(event)){state.axisMargin=.12;setAxisZoom(.12)}lastAxisTap=now}
+  },true);
+  el.addEventListener('pointercancel',endAxisDrag,true);
+  el.addEventListener('dblclick',event=>{if(axisX(event)){state.axisMargin=.12;setAxisZoom(.12);event.preventDefault();event.stopPropagation()}},true);
+  let resizeFrame=null,lastWidth=0,lastHeight=0;new ResizeObserver(()=>{if(resizeFrame!==null)return;resizeFrame=requestAnimationFrame(()=>{resizeFrame=null;const width=Math.round(el.clientWidth),height=Math.round(el.clientHeight);if(!state.chart||width<1||height<1)return;if(width!==lastWidth||height!==lastHeight){lastWidth=width;lastHeight=height;state.chart.applyOptions({width,height})}scheduleChartOverlayRedraw()})}).observe(el);state.chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleChartOverlayRedraw);['wheel','pointerup','touchend'].forEach(type=>el.addEventListener(type,scheduleChartOverlayRedraw,{passive:true}));
 }
 function updateChartAnalysisSummary(best){
  const title=$('chartAnalysisTitle'),stateEl=$('chartAnalysisState'),summary=$('chartAnalysisSummary');
