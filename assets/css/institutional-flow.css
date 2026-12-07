@@ -746,3 +746,56 @@ body{
  border-color:rgba(255,215,125,.46)!important;
  box-shadow:0 0 24px rgba(202,153,55,.15),inset 0 0 22px rgba(202,153,55,.06)!important;
 }
+
+
+/* Ultra-premium chart glass: visible champagne-gold aura and diamond glints */
+#marketChart{
+ position:relative!important;
+ isolation:isolate;
+ overflow:hidden;
+ background:
+  radial-gradient(ellipse at 50% 0%,rgba(255,211,112,.22) 0%,rgba(196,143,45,.10) 28%,transparent 68%),
+  radial-gradient(ellipse at 8% 52%,rgba(177,126,37,.11),transparent 48%),
+  radial-gradient(ellipse at 92% 72%,rgba(255,222,151,.09),transparent 45%),
+  linear-gradient(145deg,#171106 0%,#0c0a06 48%,#080a0d 100%)!important;
+ border:1px solid rgba(255,220,145,.68)!important;
+ box-shadow:0 0 0 1px rgba(255,235,185,.10),0 0 30px rgba(232,181,75,.24),0 0 70px rgba(190,139,42,.10),inset 0 0 48px rgba(232,181,75,.13)!important;
+}
+#marketChart:before{
+ content:"";
+ position:absolute;
+ inset:0;
+ z-index:0;
+ pointer-events:none;
+ background:
+  radial-gradient(1.8px 1.8px at 8% 14%,rgba(255,247,220,.95) 40%,transparent 100%),
+  radial-gradient(1.5px 1.5px at 19% 76%,rgba(255,220,145,.9) 40%,transparent 100%),
+  radial-gradient(2px 2px at 37% 22%,rgba(255,247,220,.85) 40%,transparent 100%),
+  radial-gradient(1.5px 1.5px at 63% 83%,rgba(255,224,158,.9) 40%,transparent 100%),
+  radial-gradient(2px 2px at 84% 17%,rgba(255,247,220,.92) 40%,transparent 100%),
+  radial-gradient(1.5px 1.5px at 94% 61%,rgba(255,224,158,.88) 40%,transparent 100%),
+  radial-gradient(ellipse at 50% 0%,rgba(255,216,132,.12),transparent 64%);
+}
+#marketChart:after{
+ content:"✦";
+ position:absolute;
+ z-index:0;
+ pointer-events:none;
+ top:12px;
+ right:18px;
+ color:rgba(255,231,177,.7);
+ font-size:12px;
+ text-shadow:0 0 8px rgba(255,218,132,.85),0 0 20px rgba(232,181,75,.55);
+}
+#marketChart canvas{
+ position:relative;
+ z-index:1;
+ filter:drop-shadow(0 0 1px rgba(255,231,177,.12));
+}
+#ict-chart-panel,#tradingview-panel{
+ border-color:rgba(255,220,145,.58)!important;
+ box-shadow:0 0 0 1px rgba(255,235,185,.07),0 0 28px rgba(224,171,65,.17),inset 0 1px 0 rgba(255,240,199,.16)!important;
+}
+@media(max-width:650px){
+ #marketChart{box-shadow:0 0 18px rgba(232,181,75,.17),inset 0 0 28px rgba(232,181,75,.09)!important}
+}
