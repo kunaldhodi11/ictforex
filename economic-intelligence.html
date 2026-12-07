@@ -67,6 +67,46 @@ footer{text-align:center;color:#968b70;font-size:10px;padding:20px;border-top:1p
   <div class="note">Calendar event times are supplied by Investing.com. Check the displayed timezone selector before relying on a release time. This is a calendar feed, not a trade signal; event impact and price direction can differ.</div>
 </section>
 
+
+<section class="panel" style="margin-bottom:14px" id="upcomingReleases">
+  <div class="head">
+    <div><div class="eyebrow">HIGH-IMPACT WATCHLIST · INDIA TIME</div><h2>Next Important Releases — IST</h2>
+      <div class="small">Official US release schedules converted to India Standard Time (UTC+5:30).</div>
+    </div>
+    <span class="status"><i></i> COUNTDOWN</span>
+  </div>
+  <div class="star-legend"><span><b>★★★</b> Very high / extreme impact</span><span>Countdown refreshes every second.</span></div>
+  <div class="events">
+    <div class="event" data-release="2026-12-10T00:30:00+05:30">
+      <div><strong>10 Dec 2026</strong><small>Thursday · IST</small></div>
+      <div><strong>★★★ FOMC Rate Decision</strong><div class="markets">12:30 AM IST · Federal Reserve</div></div>
+      <div class="rank very"><span class="stars">★★★</span><span class="release-countdown">Calculating…</span></div>
+    </div>
+    <div class="event" data-release="2026-12-10T01:00:00+05:30">
+      <div><strong>10 Dec 2026</strong><small>Thursday · IST</small></div>
+      <div><strong>★★★ FOMC Press Conference</strong><div class="markets">1:00 AM IST · Federal Reserve</div></div>
+      <div class="rank very"><span class="stars">★★★</span><span class="release-countdown">Calculating…</span></div>
+    </div>
+    <div class="event" data-release="2026-12-10T19:00:00+05:30">
+      <div><strong>10 Dec 2026</strong><small>Thursday · IST</small></div>
+      <div><strong>★★★ US CPI / Core CPI</strong><div class="markets">7:00 PM IST · Bureau of Labor Statistics</div></div>
+      <div class="rank very"><span class="stars">★★★</span><span class="release-countdown">Calculating…</span></div>
+    </div>
+    <div class="event" data-release="2026-12-15T19:00:00+05:30">
+      <div><strong>15 Dec 2026</strong><small>Tuesday · IST</small></div>
+      <div><strong>★★★ US PPI</strong><div class="markets">7:00 PM IST · Bureau of Labor Statistics</div></div>
+      <div class="rank very"><span class="stars">★★★</span><span class="release-countdown">Calculating…</span></div>
+    </div>
+    <div class="event" data-release="2026-12-16T19:00:00+05:30">
+      <div><strong>16 Dec 2026</strong><small>Wednesday · IST</small></div>
+      <div><strong>★★ US Retail Sales</strong><div class="markets">7:00 PM IST · US Census Bureau</div></div>
+      <div class="rank high"><span class="stars">★★</span><span class="release-countdown">Calculating…</span></div>
+    </div>
+  </div>
+  <div class="note">Schedule checked against the Federal Reserve and BLS calendars. US releases shown at 8:30 a.m. Eastern convert to 7:00 p.m. IST in December (EST). FOMC 2:00 p.m. / 2:30 p.m. Eastern converts to 12:30 a.m. / 1:00 a.m. IST on the following date. Always re-check the official calendar for changes.</div>
+  <div class="small" style="margin-top:9px">Official schedules: <a href="https://www.federalreserve.gov/newsevents/2026-december.htm" target="_blank" rel="noopener">Federal Reserve</a> · <a href="https://www.bls.gov/schedule/2026/12_sched.htm" target="_blank" rel="noopener">BLS</a></div>
+</section>
+
 <section class="grid">
 <article class="panel">
 <div class="head"><div><div class="eyebrow">NEWS POWER SCALE</div><h2>Which news is most powerful?</h2></div><span class="small">Baseline event risk</span></div>
@@ -119,6 +159,29 @@ footer{text-align:center;color:#968b70;font-size:10px;padding:20px;border-top:1p
 </main>
 <footer>ICT Forex © 2026 · Economic Intelligence · Educational market-risk information only</footer>
 <script>
+
+(function(){
+ const rows=[...document.querySelectorAll('#upcomingReleases [data-release]')];
+ const pad=n=>String(n).padStart(2,'0');
+ function updateReleaseCountdowns(){
+  const now=Date.now();
+  rows.forEach(row=>{
+   const target=Date.parse(row.dataset.release);
+   const output=row.querySelector('.release-countdown');
+   if(!output||!Number.isFinite(target)) return;
+   let diff=target-now;
+   if(diff<=0){output.textContent='RELEASED';return;}
+   const days=Math.floor(diff/86400000);diff%=86400000;
+   const hours=Math.floor(diff/3600000);diff%=3600000;
+   const minutes=Math.floor(diff/60000);diff%=60000;
+   const seconds=Math.floor(diff/1000);
+   output.textContent=(days?days+'d ':'')+pad(hours)+'h '+pad(minutes)+'m '+pad(seconds)+'s';
+  });
+ }
+ updateReleaseCountdowns();
+ setInterval(updateReleaseCountdowns,1000);
+})();
+
 (function(){
  const buttons=[...document.querySelectorAll('#eventFilters button')];
  const cards=[...document.querySelectorAll('#eventList .event')];
