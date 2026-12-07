@@ -799,3 +799,29 @@ body{
 @media(max-width:650px){
  #marketChart{box-shadow:0 0 18px rgba(232,181,75,.17),inset 0 0 28px rgba(232,181,75,.09)!important}
 }
+
+
+/* Laptop performance tuning: preserve the champagne-gold finish with cheaper paints. */
+body{
+ background-attachment:scroll!important;
+}
+.top-nav-wrap{
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+}
+#marketChart canvas{
+ filter:none!important;
+}
+#marketChart{
+ box-shadow:0 0 0 1px rgba(255,231,177,.06),0 0 16px rgba(232,181,75,.12),inset 0 0 24px rgba(232,181,75,.07)!important;
+}
+#ict-chart-panel,#tradingview-panel{
+ box-shadow:0 8px 22px rgba(0,0,0,.34),0 0 12px rgba(224,171,65,.08),inset 0 1px 0 rgba(255,240,199,.10)!important;
+}
+.terminal-bar,.toolbar,.market-radar,.stats article,.chart-panel,.board,.xray,.lower>.panel,
+.trade-ticket-card,.simple-overview{
+ box-shadow:0 8px 22px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,235,183,.025)!important;
+}
+@media(hover:hover){
+ .setup:hover,.radar-card:hover{transform:none!important}
+}

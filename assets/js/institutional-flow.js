@@ -771,7 +771,24 @@ function renderRadarError(market,error){
  const p=market==='XAUUSD'?'radarXau':'radarNas',set=(suffix,value)=>{const el=$(p+suffix);if(el)el.textContent=value};
  set('State','UNAVAILABLE');set('Price','—');set('Bias','Unavailable');set('Setups','—');set('Best',error.message);set('Time','Last scan failed');
 }
-async function scan(selectedOnly=false){
+async function waitForIdleScan(){
+  return new Promise(resolve=>{
+   if('requestIdleCallback' in window)requestIdleCallback(()=>resolve(),{timeout:1800});
+   else setTimeout(resolve,350);
+  });
+ }
+ async function scanRadarInBackground(){
+  const markets=['XAUUSD','NAS100','US30','USDJPY','EURUSD','BTCUSD'];
+  for(const market of markets){
+   if(market===state.market)continue;
+   await waitForIdleScan();
+   while(state.scanning)await new Promise(resolve=>setTimeout(resolve,300));
+   try{const result=await scanMarket(market);renderRadar(result)}
+   catch(error){renderRadarError(market,error)}
+   await new Promise(resolve=>setTimeout(resolve,250));
+  }
+ }
+ async function scan(selectedOnly=false){
  if(state.scanning){state.scanRequested=true;return}state.scanning=true;
  const scanMarketSelection=state.market,scanTimeframeSelection=state.tf;
   const markets=selectedOnly?[scanMarketSelection]:['XAUUSD','NAS100','US30','USDJPY','EURUSD','BTCUSD'];
@@ -816,7 +833,7 @@ if(modeToggle)modeToggle.addEventListener('click',()=>setTerminalMode(document.b
 document.querySelectorAll('.market').forEach(btn=>{btn.classList.toggle('active',btn.dataset.market===state.market);btn.addEventListener('click',()=>{document.querySelectorAll('.market').forEach(x=>x.classList.remove('active'));btn.classList.add('active');state.market=btn.dataset.market;try{localStorage.setItem('ictflow:selected-market',state.market)}catch(e){}state.symbol=null;state.lastData=null;state.lastTickAt=0;state.liveCandle=null;state.pendingLiveCandle=null;if(window.loadOfficialTradingViewChart)window.loadOfficialTradingViewChart(state.market,state.tf);resetChartForMarket();scan()})});
 $('timeframe').value=state.tf;$('timeframe').disabled=false;$('timeframe').addEventListener('change',()=>{const selected=$('timeframe').value;state.tf=['1m','5m','15m','1h','4h'].includes(selected)?selected:'1m';try{localStorage.setItem('ictflow:selected-timeframe',state.tf)}catch(e){}if(window.loadOfficialTradingViewChart)window.loadOfficialTradingViewChart(state.market,state.tf);resetChartForMarket();updateCandleTimer();scan()});
 $('refresh').addEventListener('click',()=>{
- scan();
+ scan(true).then(scanRadarInBackground);
  if(!window.LightweightCharts){
   ensureChartLibrary().then(()=>{
    const status=$('chartStatus');if(status)status.textContent=state.lastData?'CHART READY · DATA LOADED':'CHART READY · WAITING FOR DATA';
@@ -843,5 +860,5 @@ function refreshFeedFreshness(){
 }
 updateChartClock();updateCandleTimer();setInterval(updateChartClock,1000);setInterval(updateCandleTimer,1000);setInterval(refreshFeedFreshness,5000);
 ensureChartLibrary().then(()=>{const status=$('chartStatus');if(status)status.textContent=state.lastData?'CHART READY · DATA LOADED':'CHART READY · WAITING FOR DATA';if(state.lastData){const bars=state.lastData.mtfBars&&state.lastData.mtfBars[state.tf]&&state.lastData.mtfBars[state.tf].length?state.lastData.mtfBars[state.tf]:state.lastData.analysis.bars;drawChart(bars,state.tf==='1m'?state.lastData.analysis.results:[])}}).catch(e=>{const status=$('chartStatus'),foot=$('chartFoot');if(status)status.textContent='CHART LIBRARY ERROR';if(foot)foot.textContent=e.message});
-scan();state.timer=setInterval(()=>scan(true),60000);
+scan(true).then(scanRadarInBackground);state.timer=setInterval(()=>scan(true),60000);
 })();
