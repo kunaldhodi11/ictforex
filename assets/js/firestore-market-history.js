@@ -1,5 +1,5 @@
 // Public read-only chart history client for the Flow Terminal.
-// Firestore rules allow reads from market candle documents but deny all browser writes.
+// Only canonical 1m candles are stored. Higher timeframes are built from those bars.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import {
   getFirestore, collection, query, where, orderBy, limit, getDocs
@@ -15,6 +15,32 @@ const firebaseConfig = {
   measurementId: "G-32WBMZK9DW"
 };
 
+const TIMEFRAME_SECONDS = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400 };
+
+function aggregateBars(rows, seconds) {
+  if (seconds === 60) return rows;
+  const buckets = new Map();
+  for (const bar of rows) {
+    const time = Math.floor(bar.ts / seconds) * seconds;
+    let bucket = buckets.get(time);
+    if (!bucket) {
+      bucket = { time, open: bar.o, high: bar.h, low: bar.l, close: bar.c, lastMinute: bar.ts };
+      buckets.set(time, bucket);
+    } else {
+      bucket.high = Math.max(bucket.high, bar.h);
+      bucket.low = Math.min(bucket.low, bar.l);
+      if (bar.ts >= bucket.lastMinute) {
+        bucket.close = bar.c;
+        bucket.lastMinute = bar.ts;
+      }
+    }
+  }
+  return Array.from(buckets.values())
+    .filter(bar => bar.lastMinute + 60 >= bar.time + seconds)
+    .sort((a, b) => a.time - b.time)
+    .map(({ time, open, high, low, close }) => ({ ts: time, o: open, h: high, l: low, c: close }));
+}
+
 try {
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
   const db = getFirestore(app);
@@ -23,25 +49,24 @@ try {
       if (!/^(XAUUSD|NAS100|US30|USDJPY|EURUSD|BTCUSD)$/.test(String(market))) {
         throw new Error("Unsupported market history request.");
       }
-      if (!/^(1m|5m|15m|1h|4h)$/.test(String(interval))) throw new Error("Unsupported timeframe history request.");
-      const parent = collection(db, "marketCandles", market, "bars_" + interval);
+      if (!Object.prototype.hasOwnProperty.call(TIMEFRAME_SECONDS, interval)) {
+        throw new Error("Unsupported timeframe history request.");
+      }
+      const minutesPerBar = TIMEFRAME_SECONDS[interval] / 60;
+      const rawLimit = Math.min(10000, Math.max(1000, Math.ceil((Number(pageSize) || 1000) * minutesPerBar)));
+      const parent = collection(db, "marketCandles", market, "bars_1m");
       const q = query(
         parent,
         where("time", "<", Number(before)),
         orderBy("time", "desc"),
-        limit(Math.min(1000, Math.max(1, Number(pageSize) || 1000)))
+        limit(rawLimit)
       );
       const snapshot = await getDocs(q);
-      return snapshot.docs.map((doc) => {
+      const rows = snapshot.docs.map(doc => {
         const row = doc.data();
-        return {
-          ts: Number(row.time),
-          o: Number(row.open),
-          h: Number(row.high),
-          l: Number(row.low),
-          c: Number(row.close)
-        };
+        return { ts: Number(row.time), o: Number(row.open), h: Number(row.high), l: Number(row.low), c: Number(row.close) };
       }).reverse();
+      return aggregateBars(rows, TIMEFRAME_SECONDS[interval]);
     }
   };
   window.dispatchEvent(new CustomEvent("ict-firestore-history-ready"));
