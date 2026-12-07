@@ -23,6 +23,13 @@ a{color:inherit}.top{position:sticky;top:0;z-index:10;display:flex;align-items:c
 footer{text-align:center;color:#968b70;font-size:10px;padding:20px;border-top:1px solid var(--line)}
 @media(max-width:850px){.grid{grid-template-columns:1fr}.scale{grid-template-columns:repeat(3,1fr)}.method{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.top{align-items:flex-start;flex-direction:column;padding:11px 13px;gap:8px}nav{gap:13px}.wrap{padding:17px 11px 40px}.hero,.panel{padding:14px}.scale{grid-template-columns:repeat(2,1fr)}.source-grid{grid-template-columns:1fr}.event{grid-template-columns:75px 1fr;gap:8px}.event .rank{grid-column:2;text-align:left}.head{align-items:flex-start;flex-direction:column}.method{grid-template-columns:1fr 1fr}}
+
+.calendar-panel .calendar-frame{width:100%;overflow:hidden;border:1px solid rgba(255,211,112,.22);border-radius:12px;background:#fff;min-height:520px}
+.calendar-panel iframe{display:block;width:100%;height:620px;border:0;background:#fff}
+.calendar-credit{padding:7px 4px 0;color:#a99a78;font:11px Arial,sans-serif}
+.calendar-credit a{color:#e9c878;font-weight:700}
+@media(max-width:700px){.calendar-panel iframe{height:700px}.calendar-panel .calendar-frame{min-height:700px}}
+
 </style>
 </head>
 <body>
@@ -36,6 +43,28 @@ footer{text-align:center;color:#968b70;font-size:10px;padding:20px;border-top:1p
 <h1>Economic <em>Intelligence</em></h1>
 <p>Identify the economic releases most likely to create volatility in Gold (XAUUSD), NAS100, Bitcoin (BTCUSD), US30 and the US Dollar. Power classes below are baseline event-risk guides, not live forecasts or guaranteed price directions.</p>
 <p style="margin-top:15px"><span class="status"><i></i> PHASE 1 · IMPACT CLASSIFICATION</span></p>
+</section>
+
+
+<section class="panel calendar-panel" style="margin-bottom:14px">
+  <div class="head">
+    <div>
+      <div class="eyebrow">LIVE RELEASE SCHEDULE · INVESTING.COM</div>
+      <h2>Upcoming Economic News — IST</h2>
+      <div class="small">Live calendar widget · timezone configured in your supplied embed · event times update from Investing.com</div>
+    </div>
+    <span class="status"><i></i> LIVE CALENDAR</span>
+  </div>
+  <div class="calendar-frame">
+    <iframe
+      src="https://sslecal2.investing.com?columns=exc_flags,exc_currency,exc_importance,exc_actual,exc_forecast,exc_previous&features=datepicker,timezone&countries=25,32,6,37,72,22,17,39,14,10,35,43,56,36,110,11,26,12,4,5&calType=day&timeZone=23&lang=1"
+      title="Investing.com live economic calendar"
+      loading="lazy"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allowtransparency="true"></iframe>
+  </div>
+  <div class="calendar-credit">Real Time Economic Calendar provided by <a href="https://www.investing.com/" rel="nofollow noopener" target="_blank">Investing.com</a>.</div>
+  <div class="note">Calendar event times are supplied by Investing.com. Check the displayed timezone selector before relying on a release time. This is a calendar feed, not a trade signal; event impact and price direction can differ.</div>
 </section>
 
 <section class="grid">
