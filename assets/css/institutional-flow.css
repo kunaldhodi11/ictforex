@@ -324,7 +324,7 @@ footer{border-color:rgba(126,153,181,.13);font-size:9px}
 
 /* Mobile chart interaction: preserve vertical page scrolling while keeping chart gestures responsive. */
 #marketChart{overflow:hidden;overscroll-behavior:contain;-webkit-tap-highlight-color:transparent}
-#marketChart canvas{touch-action:pan-y}
+#marketChart canvas{touch-action:none}#marketChart .tv-lightweight-charts{touch-action:none}
 .chart-overlay{contain:layout paint}
 @media(max-width:600px){
  #marketChart{width:100%;min-width:0;touch-action:pan-y}
