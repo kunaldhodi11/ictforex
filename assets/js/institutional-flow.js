@@ -264,11 +264,13 @@ function applyMtfEntryGate(analysis,mtf){
    return bias==='bullish'||bias==='bearish'?bias:'neutral';
   };
   const overlaps=(a,b)=>Array.isArray(a)&&a.length===2&&b&&Number.isFinite(b.low)&&Number.isFinite(b.high)&&Math.min(a[1],b.high)>=Math.max(a[0],b.low);
+  const diagnostics={candidateSetups:analysis.results.length,mtfPassed:0,rejected:{'4H/1H alignment':0,'15M POI':0,'5M confirmation':0},targetCandidates:0,rejectedNoLiquidityTarget:0,finalSetups:0};
+  const reject=reason=>{diagnostics.rejected[reason]=(diagnostics.rejected[reason]||0)+1;return false};
   analysis.results=analysis.results.filter(r=>{
    const signalTime=Date.parse(r.time),h4=direction(mtf['4h']),h1=direction(mtf['1h']);
    if(!Number.isFinite(signalTime)||h4!==r.side||h1!==r.side){
     r.mtfText='Rejected: 4H major bias or 1H structure is not aligned';
-    return false;
+    return reject('4H/1H alignment');
    }
    const poi=(mtf['15m']&&mtf['15m'].xray&&mtf['15m'].xray.activeZones||[]).find(z=>{
     const zoneTime=Date.parse(z.time);
@@ -276,7 +278,7 @@ function applyMtfEntryGate(analysis,mtf){
    });
    if(!poi){
     r.mtfText='Rejected: no confirmed, active 15M FVG POI overlaps the 1M entry zone';
-    return false;
+    return reject('15M POI');
    }
    // 5M confirms the directional sweep/displacement/MSS; 1M is the entry refinement.
    // Requiring the independent 5M MSS zone to overlap the 1M entry zone was over-restrictive.
@@ -287,7 +289,7 @@ function applyMtfEntryGate(analysis,mtf){
    });
    if(!five){
     r.mtfText='Rejected: no recent confirmed 5M sweep + displacement + MSS in the same direction';
-    return false;
+    return reject('5M confirmation');
    }
    r.score=Math.min(98,r.score+8);
    r.mtfText='4H '+h4.toUpperCase()+' bias · 1H '+h1.toUpperCase()+' structure · 15M active FVG POI aligned · 5M MSS confirmed';
@@ -295,9 +297,13 @@ function applyMtfEntryGate(analysis,mtf){
    r.status=r.status||'1M ENTRY SETUP';
    return true;
   });
+  diagnostics.mtfPassed=analysis.results.length;
+  diagnostics.targetCandidates=analysis.results.length;
+  analysis.diagnostics=diagnostics;
   return analysis;
  }
  function attachMtfLiquidityTargets(analysis,mtfBars){
+  const diagnostics=analysis.diagnostics||{candidateSetups:analysis.results.length,mtfPassed:analysis.results.length,rejected:{},targetCandidates:analysis.results.length,rejectedNoLiquidityTarget:0,finalSetups:0};
   analysis.results.forEach(r=>{
    const risk=Math.abs(r.entry-r.stop),signalTime=Date.parse(r.time);
    r.targets=[];r.target=null;r.targetLevels=[];r.noLiquidityTarget=true;
@@ -323,6 +329,7 @@ function applyMtfEntryGate(analysis,mtf){
    const unique=[];levels.forEach(x=>{if(!unique.some(y=>Math.abs(y.price-x.price)<=Math.max(Math.abs(r.entry)*0.00003,0.03)))unique.push(x)});
    const chosen=unique.slice(0,3);
    if(!chosen.length){
+    diagnostics.rejectedNoLiquidityTarget++;
     r.targetSource='No unraided, already-confirmed opposing swing liquidity between 2R and 15R; setup rejected';
     return;
    }
@@ -332,6 +339,8 @@ function applyMtfEntryGate(analysis,mtf){
    r.rr='1:'+(Math.abs(r.target-r.entry)/risk).toFixed(1);
   });
   analysis.results=analysis.results.filter(r=>!r.noLiquidityTarget&&Array.isArray(r.targets)&&r.targets.length>0&&Number.isFinite(r.target));
+  diagnostics.finalSetups=analysis.results.length;
+  analysis.diagnostics=diagnostics;
   return analysis;
  }
  function getMarketXray(bars){
@@ -690,7 +699,7 @@ function render(data){
  if(!bulls.length)bullList.innerHTML='<div class="empty">No valid bullish setup detected. Waiting for confirmation.</div>';
  if(!bears.length)bearList.innerHTML='<div class="empty">No valid bearish setup detected. Waiting for confirmation.</div>';
  data.analysis.results.forEach((r)=>{const sideResults=r.side==='bullish'?bulls:bears;const i=sideResults.indexOf(r);const div=document.createElement('article');div.className='setup '+r.side;const dir=document.createElement('div');dir.innerHTML='<div class="direction '+r.side+'">'+r.side.toUpperCase()+'</div><h3>'+r.type+'</h3><div class="setup-status">'+(r.status||'CONFIRMED SEQUENCE')+'</div><div class="muted">Rank #'+(i+1)+' · '+new Date(r.time).toLocaleString()+'</div>';const levels=document.createElement('div');levels.className='levels';[['ENTRY',r.entry],['STOP',r.stop],['TP1',(r.targets||[r.target])[0]],['TP2',(r.targets||[])[1]],['TP3',(r.targets||[])[2]]].filter(x=>Number.isFinite(x[1])).forEach(([k,v])=>{const d=document.createElement('div');d.innerHTML='<small>'+k+'</small><b>'+fmt(v)+'</b>';levels.appendChild(d)});const why=document.createElement('div');why.className='muted';why.textContent=r.reason+' · '+(r.targetSource||'Target model')+(r.mtfText?' · MTF: '+r.mtfText:'');const score=document.createElement('div');score.className='score';score.innerHTML='<b>'+r.score+'</b><small>RULE CONFLUENCE / 100</small><small>NOT WIN-RATE · '+r.rr+' R:R</small>';div.append(dir,levels,why,score);(r.side==='bullish'?bullList:bearList).appendChild(div)});
- const rows=[['Short-term bias',data.analysis.bias],['5m structure',data.mtf&&data.mtf['5m']?data.mtf['5m'].structure:'Unavailable'],['15m structure',data.mtf&&data.mtf['15m']?data.mtf['15m'].structure:'Unavailable'],['1h structure',data.mtf&&data.mtf['1h']?data.mtf['1h'].structure:'Unavailable'],['Recent range high',fmt(data.analysis.hi)],['Recent range low',fmt(data.analysis.lo)],['Completed candles',data.analysis.bars.length],['Detected patterns',data.analysis.results.length]];$('confluence').innerHTML='';rows.forEach(([k,v])=>{const d=document.createElement('div');d.className='con-row';const a=document.createElement('span'),b=document.createElement('span');a.textContent=k;b.textContent=v;d.append(a,b);$('confluence').appendChild(d)});
+ const diag=data.analysis.diagnostics||{},rej=diag.rejected||{};const rows=[['Selected-TF candidates',diag.candidateSetups??'—'],['Rejected · 4H/1H alignment',rej['4H/1H alignment']??'—'],['Rejected · 15M POI',rej['15M POI']??'—'],['Rejected · 5M confirmation',rej['5M confirmation']??'—'],['Rejected · no liquidity target',diag.rejectedNoLiquidityTarget??'—'],['Final valid setups',diag.finalSetups??data.analysis.results.length],['Short-term bias',data.analysis.bias],['5m structure',data.mtf&&data.mtf['5m']?data.mtf['5m'].structure:'Unavailable'],['15m structure',data.mtf&&data.mtf['15m']?data.mtf['15m'].structure:'Unavailable'],['1h structure',data.mtf&&data.mtf['1h']?data.mtf['1h'].structure:'Unavailable'],['Recent range high',fmt(data.analysis.hi)],['Recent range low',fmt(data.analysis.lo)],['Completed candles',data.analysis.bars.length],['Detected patterns',data.analysis.results.length]];$('confluence').innerHTML='';rows.forEach(([k,v])=>{const d=document.createElement('div');d.className='con-row';const a=document.createElement('span'),b=document.createElement('span');a.textContent=k;b.textContent=v;d.append(a,b);$('confluence').appendChild(d)});
 }
 async function scanMarket(market){
   const selectedTf=state.tf;
