@@ -8,7 +8,7 @@ function istTime(seconds){return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia
 function updateCandleTimer(){const el=$('candleTimer');if(!el)return;const now=Math.floor(Date.now()/1000),duration=timeframeSeconds(state.tf),start=Math.floor(now/duration)*duration,end=start+duration,left=end-now;el.textContent=state.tf.toUpperCase()+' · '+istTime(start)+'–'+istTime(end)+' IST · closes in '+String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');el.title='Current '+state.tf+' candle start and close times in India Standard Time';}
 const savedMarket=(()=>{try{return localStorage.getItem('ictflow:selected-market')}catch(e){return null}})();
 const savedTimeframe=(()=>{try{const tf=localStorage.getItem('ictflow:selected-timeframe');return ['1m','5m','15m','1h','4h'].includes(tf)?tf:'1m'}catch(e){return '1m'}})();
-const state={market:['XAUUSD','NAS100','USDJPY','EURUSD','BTCUSD'].includes(savedMarket)?savedMarket:'XAUUSD',tf:savedTimeframe,symbol:null,scan:[],timer:null,chart:null,candleSeries:null,lines:[],lineMap:new Map(),hub:null,subscribedSymbol:null,liveCandle:null,chartHasData:false,chartLastTime:null,pendingLiveCandle:null,liveFrame:null,lastPriceLine:null,lastTickAt:0,alertsEnabled:false,alerted:new Set(),overlay:null,chartZones:[],overlayFrame:null,overlayTimer:null,scanning:false,scanRequested:false,xray:null,lastLivePrice:null,lastTickDirection:'WAITING',lastFlowAt:0,flowEvents:[],tickUiFrame:null,pendingTickUi:null};
+const state={market:['XAUUSD','NAS100','USDJPY','EURUSD','BTCUSD'].includes(savedMarket)?savedMarket:'XAUUSD',tf:savedTimeframe,symbol:null,scan:[],timer:null,chart:null,candleSeries:null,lines:[],lineMap:new Map(),hub:null,subscribedSymbol:null,liveCandle:null,chartHasData:false,chartLastTime:null,pendingLiveCandle:null,liveFrame:null,lastPriceLine:null,lastTickAt:0,alertsEnabled:false,alerted:new Set(),overlay:null,chartZones:[],overlayFrame:null,overlayTimer:null,scanning:false,scanRequested:false,xray:null,lastLivePrice:null,lastTickDirection:'WAITING',lastFlowAt:0,flowEvents:[],tickUiFrame:null,pendingTickUi:null,chartReadyForTicks:false};
 const candidates={XAUUSD:['XAUUSD','GOLD'],NAS100:['NAS100','US100','USTEC','NASDAQ100','NDX100','NQ100','NAS100.cash']};
 async function get(url, timeoutMs = 10000) {
  const controller = new AbortController();
@@ -36,6 +36,7 @@ function updateLiveTick(tick){
  state.lastTickAt=Date.now();queueLiveCandle(mid,tick.timestamp);state.pendingTickUi={price:mid,tick};if(state.tickUiFrame===null){state.tickUiFrame=requestAnimationFrame(()=>{state.tickUiFrame=null;const candle=state.pendingLiveCandle;state.pendingLiveCandle=null;if(candle&&state.candleSeries){try{state.candleSeries.update(candle);if(state.lastPriceLine)state.lastPriceLine.applyOptions({price:candle.close})}catch(e){}}const pending=state.pendingTickUi;state.pendingTickUi=null;if(!pending)return;const latest=pending.price,latestTick=pending.tick;$('price').textContent=fmt(latest);updateLiveXray(latest);if(state.lastTickUiDirection!==state.lastTickDirection){state.lastTickUiDirection=state.lastTickDirection;updateTickPressurePanels()}if(latestTick.dayDiffPercent!==undefined&&latestTick.dayDiffPercent!==null){$('change').textContent=(latestTick.dayDiffPercent>0?'+':'')+Number(latestTick.dayDiffPercent).toFixed(2)+'%';$('change').style.color=Number(latestTick.dayDiffPercent)>=0?'var(--green)':'var(--red)'}if(latestTick.marketState)$('marketStatus').textContent=latestTick.marketState;$('quoteAge').textContent=latestTick.timestamp?age(latestTick.timestamp):'Live tick received';$('feedState').textContent='LIVE STREAM';$('updated').textContent='Tick '+new Date().toLocaleTimeString()})}
 }
 function queueLiveCandle(price,timestamp){
+ if(!state.chartReadyForTicks)return;
  const stamp=epochMs(timestamp??Date.now());if(!Number.isFinite(stamp))return;
  const duration=timeframeSeconds(state.tf),time=Math.floor(stamp/1000/duration)*duration;
  if(state.chartLastTime!==null&&time<state.chartLastTime)return;
@@ -463,7 +464,9 @@ function resetChartForMarket(){
  // Invalidate pending frames and annotations before switching market/timeframe.
  if(state.overlayFrame!==null){cancelAnimationFrame(state.overlayFrame);state.overlayFrame=null}
  if(state.liveFrame!==null){cancelAnimationFrame(state.liveFrame);state.liveFrame=null}
+ if(state.tickUiFrame!==null){cancelAnimationFrame(state.tickUiFrame);state.tickUiFrame=null}
  if(state.overlayTimer!==null){clearTimeout(state.overlayTimer);state.overlayTimer=null}
+ state.chartReadyForTicks=false;state.pendingTickUi=null;
  state.chartZones=[];state.pendingLiveCandle=null;state.liveCandle=null;
  state.chartHasData=false;state.chartLastTime=null;
  if(state.overlay)state.overlay.replaceChildren();
@@ -662,6 +665,8 @@ function updateSimpleUnavailable(error){
 }
 function render(data){
  state.lastData=data;
+ // Only let live ticks update candles after the selected snapshot is rendered.
+ state.chartReadyForTicks=true;
  updateSimpleOverview(data);
  const quoteStale=tickIsStale(data.tick),marketClosed=data.tick.marketState==='closed';$('price').textContent=fmt(data.tick.mid);$('change').textContent=(quoteStale||marketClosed||data.tick.dayDiffPercent==null)?'—':(data.tick.dayDiffPercent>0?'+':'')+data.tick.dayDiffPercent.toFixed(2)+'%';$('change').style.color=(data.tick.dayDiffPercent||0)>=0?'var(--green)':'var(--red)';
  $('marketStatus').textContent=data.tick.marketState||'Unknown';$('quoteAge').textContent=age(data.tick.timestamp);$('symbolLabel').textContent=data.symbol;$('setupCount').textContent=data.analysis.results.length;$('structureTf').textContent='MTF';
