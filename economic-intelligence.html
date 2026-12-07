@@ -30,6 +30,29 @@ footer{text-align:center;color:#968b70;font-size:10px;padding:20px;border-top:1p
 .calendar-credit a{color:#e9c878;font-weight:700}
 @media(max-width:700px){.calendar-panel iframe{height:700px}.calendar-panel .calendar-frame{min-height:700px}}
 
+
+@media(max-width:560px){
+ html,body{max-width:100%;overflow-x:hidden}
+ .top{width:100%;align-items:stretch;flex-direction:column;padding:10px 12px;gap:9px}
+ .brand{font-size:12px;letter-spacing:.06em;white-space:normal;line-height:1.4}
+ .top nav{width:100%;display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:16px;padding:3px 1px 8px;white-space:nowrap;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+ .top nav a{flex:0 0 auto;font-size:12px}
+ .wrap{width:100%;padding:14px 10px 34px}
+ .hero,.panel{min-width:0;padding:13px;border-radius:13px}
+ .hero h1{font-size:clamp(27px,8vw,36px);overflow-wrap:anywhere}
+ .grid,.events,.source-grid,.method,.scale{min-width:0}
+ .event{grid-template-columns:66px minmax(0,1fr);gap:8px;padding:10px}
+ .event>div{min-width:0;overflow-wrap:anywhere}
+ .event strong{font-size:12px}
+ .event .rank{grid-column:2;text-align:left}
+ .event .stars{font-size:15px;letter-spacing:1px}
+ .head{gap:8px}
+ .filters{width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:6px}
+ .filters button{flex:0 0 auto}
+ .calendar-panel .calendar-frame{max-width:100%;overflow-x:auto}
+ .calendar-panel iframe{width:100%;min-width:0;height:700px}
+}
+
 </style>
 </head>
 <body>
