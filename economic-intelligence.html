@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Economic Intelligence | ICT Forex Flow Terminal</title>
+<meta name="description" content="Important economic events, news power classification and market impact intelligence for XAUUSD and NAS100.">
+<meta name="theme-color" content="#080807">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#080807;--panel:#15120c;--panel2:#0d0e10;--gold:#f2cf78;--muted:#b7aa8b;--line:rgba(255,211,112,.25);--red:#ff6876;--amber:#e8b85c;--green:#4bd5a1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(700px 360px at 50% -5%,rgba(212,165,65,.18),transparent 70%),linear-gradient(145deg,#050505,#171108 48%,#070707);color:#f4ecd8;font:14px/1.6 Inter,system-ui,sans-serif}
+a{color:inherit}.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:13px max(16px,calc((100% - 1420px)/2));background:rgba(8,8,7,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}.brand{font-weight:900;letter-spacing:.1em;text-decoration:none;white-space:nowrap}.brand span{color:var(--gold)}nav{display:flex;gap:18px;flex-wrap:wrap}nav a{font-size:12px;font-weight:700;text-decoration:none;color:var(--muted)}nav a.active,nav a:hover{color:#ffe4a0}
+.wrap{max-width:1420px;margin:auto;padding:28px 22px 60px}.hero,.panel{border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,rgba(30,24,13,.97),rgba(10,12,14,.98));box-shadow:0 14px 36px #0008,0 0 22px rgba(214,165,57,.08),inset 0 1px 0 #ffedc01a}.hero{padding:26px;margin-bottom:16px;background:radial-gradient(550px 220px at 100% 0,rgba(235,186,80,.13),transparent 72%),linear-gradient(130deg,#21190b,#0a0c0e 75%)}
+.eyebrow{font-size:10px;font-weight:900;letter-spacing:.18em;color:var(--gold)}h1{font-size:clamp(30px,5vw,48px);line-height:1.06;letter-spacing:-.045em;margin:8px 0 10px}h1 em{font-style:normal;color:var(--gold)}.hero p{max-width:800px;color:#c5b995;margin:0}.status{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(232,184,92,.35);background:#d6a94014;border-radius:30px;padding:6px 10px;color:#f4d78e;font-size:10px;font-weight:800;letter-spacing:.08em}.status i{width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;margin-bottom:14px}.panel{padding:19px;min-width:0}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.head h2{font-size:18px;margin:2px 0;color:#f4e8c8}.muted{color:var(--muted)}.small{font-size:11px;color:var(--muted)}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.scale article{border:1px solid var(--line);border-radius:10px;padding:11px;background:#090b0d}.scale b{display:block;font-size:11px}.scale span{display:block;font-size:10px;color:var(--muted);margin-top:3px}.extreme{color:#ff7c83}.very{color:#ffae73}.high{color:#f1cc74}.medium{color:#8fc7e9}.low{color:#9ca3af}
+.events{display:grid;gap:9px}.event{display:grid;grid-template-columns:110px 1fr auto;gap:12px;align-items:center;padding:13px;border:1px solid rgba(255,211,112,.18);border-radius:11px;background:linear-gradient(100deg,#171309,#0b0d10)}.event strong{display:block;font-size:13px}.event small{display:block;color:var(--muted);font-size:10px}.event .rank{font-size:10px;font-weight:900;letter-spacing:.08em;text-align:right}.event .markets{font-size:10px;color:#d6c69f;margin-top:3px}
+.source-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.source{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid rgba(255,211,112,.2);border-radius:12px;background:#0b0d0f}.source b{font-size:13px}.source p{margin:0;color:var(--muted);font-size:11px}.source a{color:#f3d78e;font-size:11px;font-weight:800;text-decoration:none}.source a:hover{text-decoration:underline}
+.note{padding:12px 14px;border-left:2px solid var(--amber);background:#e4b34c0d;color:#cbbd9e;font-size:11px;border-radius:0 9px 9px 0;margin-top:12px}.method{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.method article{padding:12px;border:1px solid rgba(255,211,112,.16);border-radius:10px;background:#0a0c0e}.method b{display:block;color:#f2d48b;font-size:11px}.method span{font-size:10px;color:var(--muted)}
+.filters{display:flex;gap:7px;flex-wrap:wrap}.filters button{border:1px solid rgba(255,211,112,.25);background:#100f0c;color:#d8cba9;border-radius:30px;padding:7px 12px;font-size:10px;font-weight:800;cursor:pointer}.filters button.active{background:#d8ae4c22;border-color:#f2cf78;color:#ffe5a0}
+footer{text-align:center;color:#968b70;font-size:10px;padding:20px;border-top:1px solid var(--line)}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.scale{grid-template-columns:repeat(3,1fr)}.method{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.top{align-items:flex-start;flex-direction:column;padding:11px 13px;gap:8px}nav{gap:13px}.wrap{padding:17px 11px 40px}.hero,.panel{padding:14px}.scale{grid-template-columns:repeat(2,1fr)}.source-grid{grid-template-columns:1fr}.event{grid-template-columns:75px 1fr;gap:8px}.event .rank{grid-column:2;text-align:left}.head{align-items:flex-start;flex-direction:column}.method{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="/institutional-flow.html"><span>ICT</span> FOREX <span>/ ECONOMIC INTELLIGENCE</span></a>
+<nav><a href="/institutional-flow.html">Live Terminal</a><a class="active" href="/economic-intelligence.html">Economic News</a><a href="/ict-concepts.html">ICT Concepts</a></nav>
+</header>
+<main class="wrap">
+<section class="hero">
+<div class="eyebrow">FLOW TERMINAL · FUNDAMENTAL INTELLIGENCE</div>
+<h1>Economic <em>Intelligence</em></h1>
+<p>Identify the economic releases most likely to create volatility in Gold (XAUUSD), NAS100 and the US Dollar. Power classes below are baseline event-risk guides, not live forecasts or guaranteed price directions.</p>
+<p style="margin-top:15px"><span class="status"><i></i> PHASE 1 · IMPACT CLASSIFICATION</span></p>
+</section>
+
+<section class="grid">
+<article class="panel">
+<div class="head"><div><div class="eyebrow">NEWS POWER SCALE</div><h2>Which news is most powerful?</h2></div><span class="small">Baseline event risk</span></div>
+<div class="scale">
+<article><b class="extreme">EXTREME</b><span>Major policy / inflation surprises</span></article>
+<article><b class="very">VERY HIGH</b><span>Top-tier US labour & inflation</span></article>
+<article><b class="high">HIGH</b><span>Growth & activity releases</span></article>
+<article><b class="medium">MEDIUM</b><span>Secondary data / speeches</span></article>
+<article><b class="low">LOW</b><span>Usually limited broad impact</span></article>
+</div>
+<div class="note">A release can move sharply in either direction. The surprise versus consensus, revisions, positioning, Treasury yields and the market's prior expectations matter more than the event name alone.</div>
+</article>
+<article class="panel">
+<div class="head"><div><div class="eyebrow">SOURCE DESK</div><h2>Original news sources</h2></div></div>
+<div class="source-grid">
+<div class="source"><b>Forex Factory</b><p>Open the original calendar for event time, impact label and release details. We do not copy or republish its protected calendar data.</p><a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener">Open Forex Factory calendar ↗</a></div>
+<div class="source"><b>Investing.com</b><p>Use its official calendar or authorized website widget. Direct public API access is not offered.</p><a href="https://www.investing.com/economic-calendar/" target="_blank" rel="noopener">Open Investing.com calendar ↗</a><a href="https://www.investing.com/webmaster-tools/economic-calendar" target="_blank" rel="noopener">Official widget setup ↗</a></div>
+</div>
+<div class="note">Live event-feed integration is not connected yet. No sample or invented event is shown as live. The next phase is to add the authorized calendar widget / licensed feed.</div>
+</article>
+</section>
+
+<section class="panel" style="margin-bottom:14px">
+<div class="head"><div><div class="eyebrow">EVENT POWER MAP</div><h2>High-priority releases to watch</h2><div class="small">Typical event importance · not a schedule of today's releases</div></div>
+<div class="filters" id="eventFilters"><button class="active" data-filter="all">ALL</button><button data-filter="extreme">EXTREME</button><button data-filter="very">VERY HIGH</button><button data-filter="high">HIGH</button></div></div>
+<div class="events" id="eventList">
+<div class="event" data-level="extreme"><div><strong>FOMC Rate Decision</strong><small>Federal Reserve policy</small></div><div><strong>Rates · Statement · Guidance</strong><div class="markets">USD · XAUUSD · NAS100</div></div><div class="rank extreme">EXTREME POWER</div></div>
+<div class="event" data-level="extreme"><div><strong>FOMC Press Conference</strong><small>Fed Chair guidance</small></div><div><strong>Forward guidance / rate path</strong><div class="markets">USD · XAUUSD · NAS100</div></div><div class="rank extreme">EXTREME POWER</div></div>
+<div class="event" data-level="very"><div><strong>US CPI / Core CPI</strong><small>Inflation report</small></div><div><strong>Inflation surprise vs consensus</strong><div class="markets">USD · XAUUSD · NAS100</div></div><div class="rank very">VERY HIGH</div></div>
+<div class="event" data-level="very"><div><strong>US Nonfarm Payrolls</strong><small>Employment report</small></div><div><strong>Jobs · wages · unemployment</strong><div class="markets">USD · XAUUSD · NAS100</div></div><div class="rank very">VERY HIGH</div></div>
+<div class="event" data-level="very"><div><strong>US PCE / Core PCE</strong><small>Fed-preferred inflation measure</small></div><div><strong>Inflation trend / revisions</strong><div class="markets">USD · XAUUSD · NAS100</div></div><div class="rank very">VERY HIGH</div></div>
+<div class="event" data-level="very"><div><strong>Fed Chair testimony / key speech</strong><small>Policy outlook</small></div><div><strong>Unexpected policy signals</strong><div class="markets">USD · XAUUSD · NAS100</div></div><div class="rank very">VERY HIGH</div></div>
+<div class="event" data-level="high"><div><strong>US GDP</strong><small>Economic growth</small></div><div><strong>Growth vs expectations</strong><div class="markets">USD · XAUUSD · NAS100</div></div><div class="rank high">HIGH POWER</div></div>
+<div class="event" data-level="high"><div><strong>ISM Manufacturing / Services PMI</strong><small>Business activity</small></div><div><strong>Activity · prices · employment sub-index</strong><div class="markets">USD · XAUUSD · NAS100</div></div><div class="rank high">HIGH POWER</div></div>
+<div class="event" data-level="high"><div><strong>Retail Sales</strong><small>Consumer demand</small></div><div><strong>Consumer spending surprise</strong><div class="markets">USD · XAUUSD · NAS100</div></div><div class="rank high">HIGH POWER</div></div>
+</div>
+</section>
+
+<section class="panel" style="margin-bottom:14px">
+<div class="head"><div><div class="eyebrow">IMPACT ENGINE · SCORING FRAMEWORK</div><h2>How the terminal will judge real news power</h2></div></div>
+<div class="method">
+<article><b>01 · EVENT TIER</b><span>Central-bank decisions, inflation and employment releases receive the strongest baseline weight.</span></article>
+<article><b>02 · DATA SURPRISE</b><span>Actual vs forecast, previous value and revisions determine the surprise component.</span></article>
+<article><b>03 · MARKET REACTION</b><span>USD, Treasury yields, gold and index price response confirm direction after release.</span></article>
+<article><b>04 · VOLATILITY & SESSION</b><span>Recent realised volatility, liquidity and session conditions adjust the final score.</span></article>
+</div>
+<div class="note">Bullish / bearish bias will only be assigned after the actual release and market reaction are available. A high-impact label alone will never create a trade signal.</div>
+</section>
+</main>
+<footer>ICT Forex © 2026 · Economic Intelligence · Educational market-risk information only</footer>
+<script>
+(function(){
+ const buttons=[...document.querySelectorAll('#eventFilters button')];
+ const cards=[...document.querySelectorAll('#eventList .event')];
+ buttons.forEach(button=>button.addEventListener('click',()=>{
+  buttons.forEach(item=>item.classList.toggle('active',item===button));
+  const filter=button.dataset.filter;
+  cards.forEach(card=>{card.hidden=filter!=='all'&&card.dataset.level!==filter});
+ }));
+})();
+</script>
+</body>
+</html>
