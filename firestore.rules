@@ -3,6 +3,12 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Public market chart history is read-only; recorder writes use Firebase Admin SDK.
+    match /marketCandles/{market}/bars/{barId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     // Private account data: only the account owner can read it.
     match /users/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
