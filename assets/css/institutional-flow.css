@@ -613,3 +613,66 @@ body{
  body{background-attachment:scroll}
  .chart-panel.panel{box-shadow:0 8px 22px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,230,170,.035)!important}
 }
+
+
+/* Complete luxury typography and label colour pass */
+:root{
+ --text:#f5efdf!important;
+ --muted:#b7aa8b!important;
+ --gold:#e7c36f!important;
+ --line:rgba(211,174,94,.25)!important;
+}
+body{color:#f4eedf!important}
+h1,h2,h3,h4,h5,h6,
+.hero h1,.section-head h2,.panel-head h3,.radar-heading h2,
+.simple-overview-head h2,.ticket-header h2{
+ color:#f4e8c8!important;
+ text-shadow:0 1px 12px rgba(207,166,82,.08);
+}
+h1 em,.hero h1 em{color:#e8c46f!important}
+p,.chart-foot,.feed-info,.xray-subhead small,.direction-head small,
+.setup .muted,.level-box span,.simple-overview>p,.simple-overview .simple-hint{
+ color:#c0b69e!important;
+}
+small,.stats article small,.xray-grid article small,.xray-detail-grid article small,
+.xray-live-grid article small,.level-box small,.radar-card small{
+ color:#c5b48c!important;
+}
+.eyebrow,.section-head .eyebrow,.panel-head .eyebrow,
+.ticket-header .eyebrow,.direction-head b,.xray-subhead b{
+ color:#e5c477!important;
+}
+.stats b,.radar-card>strong,.xray-grid b,.xray-detail-grid b,
+.xray-live-grid b,.setup .levels b,.setup h3,.level-box strong{
+ color:#f4e8ca;
+}
+.tag,.live-pill-badge,.chart-clock b,.candle-clock b{
+ color:#f0d28b!important;
+}
+.top-nav-wrap nav a,.top nav a{color:#b9ad91!important}
+.top-nav-wrap nav a:hover,.top-nav-wrap nav a.active,
+.top nav a:hover,.top nav a.active{color:#ffe5a2!important}
+.top-nav-wrap .brand,.top .brand{color:#f4e8c8!important}
+.top-nav-wrap .brand span:first-child,.top .brand span:first-child{color:#e6c36f!important}
+.top-nav-wrap .brand span:nth-child(2),.top .brand span:nth-child(2){color:#f1d99f!important}
+button,.refresh,.market{color:#e8dfc9}
+select,input{color:#f3e8cd!important;background-color:#17130c!important;border-color:rgba(214,174,91,.4)!important}
+.guide-pill,.ict-guide-grid article,.xray-pool-item{
+ background:linear-gradient(145deg,rgba(34,27,15,.72),rgba(11,12,13,.84))!important;
+ border-color:rgba(209,169,82,.22)!important;
+}
+.guide-pill b,.ict-guide-grid b,.ict-analysis-summary small{color:#e9c978!important}
+.ict-analysis-summary b{color:#f2e7ce!important}
+.ict-analysis-summary>span{color:#e7c77f!important;border-color:rgba(218,178,89,.38)!important}
+#chartAnalysisSummary,#simpleExplanation{color:#c8baa0!important}
+#chartTitle,#tvChartTitle{color:#f5e8c8!important}
+#chartAnalysisTitle{color:#f5e8c8!important}
+#chartStatus,#chartAnalysisState{color:#f0d18a!important}
+#chartFoot{color:#bbae91!important}
+.live-pill-badge{background:rgba(179,135,42,.12)!important}
+.live-pill-badge .dot{background:#d8b45f!important;box-shadow:0 0 8px rgba(231,195,111,.65)!important}
+.disclaimer{color:#bbae91!important;border-left-color:rgba(216,177,91,.55)!important}
+footer{color:#a99b7c!important;border-top-color:rgba(211,174,94,.2)!important}
+@media(max-width:650px){
+ h1,h2,h3,.panel-head h3{ text-shadow:none }
+}
