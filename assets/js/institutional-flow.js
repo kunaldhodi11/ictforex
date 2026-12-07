@@ -33,7 +33,7 @@ function updateLiveTick(tick){
  if(!tick||!tick.symbol||String(tick.symbol).toUpperCase()!==String(state.symbol||'').toUpperCase())return;
  const mid=num(tick.mid);if(mid===null)return;
  if(tickIsStale(tick)){$('feedState').textContent='STALE FEED';$('quoteAge').textContent=age(tick.timestamp);return}
- state.lastTickAt=Date.now();queueLiveCandle(mid,tick.timestamp);state.pendingTickUi={price:mid,tick};if(state.tickUiFrame===null){state.tickUiFrame=requestAnimationFrame(()=>{state.tickUiFrame=null;const candle=state.pendingLiveCandle;state.pendingLiveCandle=null;if(candle&&state.candleSeries){try{state.candleSeries.update(candle);if(state.lastPriceLine)state.lastPriceLine.applyOptions({price:candle.close})}catch(e){}}const pending=state.pendingTickUi;state.pendingTickUi=null;if(!pending)return;const latest=pending.price,latestTick=pending.tick;$('price').textContent=fmt(latest);updateLiveXray(latest);if(state.lastTickUiDirection!==state.lastTickDirection){state.lastTickUiDirection=state.lastTickDirection;updateTickPressurePanels()}if(latestTick.dayDiffPercent!==undefined&&latestTick.dayDiffPercent!==null){$('change').textContent=(latestTick.dayDiffPercent>0?'+':'')+Number(latestTick.dayDiffPercent).toFixed(2)+'%';$('change').style.color=Number(latestTick.dayDiffPercent)>=0?'var(--green)':'var(--red)'}if(latestTick.marketState)$('marketStatus').textContent=latestTick.marketState;$('quoteAge').textContent=latestTick.timestamp?age(latestTick.timestamp):'Live tick received';$('feedState').textContent='LIVE STREAM';$('updated').textContent='Tick '+new Date().toLocaleTimeString()})}
+ state.lastTickAt=Date.now();queueLiveCandle(mid,tick.timestamp);state.pendingTickUi={price:mid,tick};if(state.tickUiFrame===null){state.tickUiFrame=requestAnimationFrame(()=>{state.tickUiFrame=null;const candle=state.pendingLiveCandle;state.pendingLiveCandle=null;if(candle&&state.candleSeries){try{state.candleSeries.update(candle);if(state.lastPriceLine)state.lastPriceLine.applyOptions({price:candle.close})}catch(e){}}const pending=state.pendingTickUi;state.pendingTickUi=null;if(!pending)return;const latest=pending.price,latestTick=pending.tick;const priceEl=$('price'),priceText=fmt(latest);if(priceEl&&priceEl.textContent!==priceText)priceEl.textContent=priceText;updateLiveXray(latest);if(state.lastTickUiDirection!==state.lastTickDirection){state.lastTickUiDirection=state.lastTickDirection;updateTickPressurePanels()}if(latestTick.dayDiffPercent!==undefined&&latestTick.dayDiffPercent!==null){const changeEl=$('change'),changeText=(latestTick.dayDiffPercent>0?'+':'')+Number(latestTick.dayDiffPercent).toFixed(2)+'%',changeColor=Number(latestTick.dayDiffPercent)>=0?'var(--green)':'var(--red)';if(changeEl){if(changeEl.textContent!==changeText)changeEl.textContent=changeText;if(changeEl.style.color!==changeColor)changeEl.style.color=changeColor}}if(latestTick.marketState){const marketEl=$('marketStatus');if(marketEl&&marketEl.textContent!==latestTick.marketState)marketEl.textContent=latestTick.marketState}const ageEl=$('quoteAge'),ageText=latestTick.timestamp?age(latestTick.timestamp):'Live tick received';if(ageEl&&ageEl.textContent!==ageText)ageEl.textContent=ageText;const feedEl=$('feedState');if(feedEl&&feedEl.textContent!=='LIVE STREAM')feedEl.textContent='LIVE STREAM';const updatedEl=$('updated'),updatedText='Tick '+new Date().toLocaleTimeString();if(updatedEl&&updatedEl.textContent!==updatedText)updatedEl.textContent=updatedText})}
 }
 function queueLiveCandle(price,timestamp){
  if(!state.chartReadyForTicks)return;
@@ -391,7 +391,7 @@ function addXrayEvent(title,detail,kind='info'){
 }
 function updateLiveXray(price){
  const x=state.xray;if(!x||!Number.isFinite(price))return;
- const set=(id,value)=>{const el=$(id);if(el)el.textContent=value};
+ const set=(id,value)=>{const el=$(id);if(el&&el.textContent!==String(value))el.textContent=value};
  set('xrayLivePrice',fmt(price));
  const prev=state.lastLivePrice,delta=prev===null?0:price-prev;
  set('xrayLiveMove',prev===null?'Live quote received':(delta>0?'+':delta<0?'−':'')+Math.abs(delta).toFixed(2)+' since last tick');
@@ -400,7 +400,7 @@ function updateLiveXray(price){
  const direction=prev===null?'FLAT':delta>0?'UPTICK':delta<0?'DOWNTICK':'UNCHANGED';state.lastTickDirection=direction;set('xrayLiveBias',direction);set('xrayLiveBiasNote','Live tick direction · not a trade signal');
  const levels=[{name:'Range high',value:x.high},{name:'Equilibrium',value:x.mid},{name:'Range low',value:x.low}].sort((a,b)=>Math.abs(a.value-price)-Math.abs(b.value-price));
  set('xrayLiveLevel',fmt(levels[0].value));set('xrayLiveLevelNote',levels[0].name+' · '+Math.abs(levels[0].value-price).toFixed(2)+' away');
- const track=$('rangeMarker');if(track)track.style.left=pct+'%';
+ const track=$('rangeMarker'),markerLeft=pct+'%';if(track&&track.style.left!==markerLeft)track.style.left=markerLeft;
  const now=Date.now();if(prev!==null&&now-state.lastFlowAt>5000&&Math.abs(delta)>0){
   addXrayEvent('LIVE PRICE '+direction, 'Price '+fmt(price)+' · '+(delta>0?'+':'−')+Math.abs(delta).toFixed(2)+' from previous tick','tick');state.lastFlowAt=now;
  }
