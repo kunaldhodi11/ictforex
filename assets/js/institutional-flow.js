@@ -43,7 +43,8 @@ function queueLiveCandle(price,timestamp){
  const stamp=epochMs(timestamp??Date.now());if(!Number.isFinite(stamp))return;
  const duration=timeframeSeconds(state.tf),time=Math.floor(stamp/1000/duration)*duration;
  if(state.chartLastTime!==null&&time<state.chartLastTime)return;
- if(!state.liveCandle||state.liveCandle.time!==time){
+ const isNewCandle=!state.liveCandle||state.liveCandle.time!==time;
+ if(isNewCandle){
   const bars=state.lastData&&state.lastData.mtfBars&&state.lastData.mtfBars[state.tf]||[];
   const seed=bars.find(bar=>candleEpochSeconds(bar)===time);
   state.liveCandle=seed?{time,open:Number(seed.open),high:Math.max(Number(seed.high),price),low:Math.min(Number(seed.low),price),close:price}:{time,open:price,high:price,low:price,close:price};
@@ -55,12 +56,14 @@ function queueLiveCandle(price,timestamp){
  state.chartLastTime=Math.max(state.chartLastTime||time,time);
  /* freshness is measured from receipt time in updateLiveTick */
  state.pendingLiveCandle={...state.liveCandle};
+ // Overlay geometry changes when a new candle enters the timeline, not on every price tick.
+ if(isNewCandle)scheduleChartOverlayRedraw();
  if(state.liveFrame!==null)return;
  state.liveFrame=requestAnimationFrame(()=>{
   state.liveFrame=null;
   if(!state.candleSeries||!state.pendingLiveCandle)return;
   const candle=state.pendingLiveCandle;state.pendingLiveCandle=null;
-  try{state.candleSeries.update(candle);if(state.lastPriceLine)state.lastPriceLine.applyOptions({price:candle.close});scheduleChartOverlayRedraw()}catch(e){}
+  try{state.candleSeries.update(candle);if(state.lastPriceLine)state.lastPriceLine.applyOptions({price:candle.close});}catch(e){}
  });
 }
 function setupAlertKey(r){return [state.market,state.tf,r.side,r.type,r.time,Number(r.entry).toFixed(3)].join('|')}
