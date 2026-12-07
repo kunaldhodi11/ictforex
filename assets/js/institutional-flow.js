@@ -699,6 +699,10 @@ function updateSimpleUnavailable(error){
  if(situation)situation.textContent='Provider connection failed · Data feed connect nahi hua';
  if(setup)setup.textContent='No verified setup · Koi confirmed setup nahi';
  if(next)next.textContent='Use Refresh to retry · Dobara Refresh karein';
+ const entry=$('ticketEntry'),sl=$('ticketSl'),tp=$('ticketTp');
+ if(entry)entry.textContent='Waiting…';
+ if(sl)sl.textContent='—';
+ if(tp)tp.textContent='—';
  const status=$('chartAnalysisState'),heading=$('chartAnalysisTitle'),summary=$('chartAnalysisSummary');
  if(status)status.textContent='DATA UNAVAILABLE';
  if(heading)heading.textContent='Waiting for market data';
