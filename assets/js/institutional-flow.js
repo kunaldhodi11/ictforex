@@ -649,6 +649,11 @@ async function scanMarket(market){
  intervals.forEach((tf,i)=>{const bars=responses[i+1].bars||responses[i+1].data||responses[i+1].candles||[];mtfBars[tf]=bars;if(tf==='1m')selectedBars=bars;try{const a=analyze(bars),x=getMarketXray(a.bars);mtf[tf]={bias:a.bias,structure:x.structure,bars:a.bars.length,xray:x,setups:a.results}}catch(e){mtf[tf]={bias:'Unavailable',structure:'Unavailable',bars:0,xray:null,setups:[]}}});
  if(!selectedBars.length)throw Error('Selected timeframe candles are unavailable for '+market+'.');
  const analysis=attachMtfLiquidityTargets(applyMtfEntryGate(analyze(selectedBars),mtf),mtfBars);
+ // Never publish actionable setups from an old quote or a closed session.
+ if(tickIsStale(tick)||tick.marketState==='closed'){
+  analysis.results=[];
+  analysis.bias=tick.marketState==='closed'?'Market closed':'Unavailable';
+ }
  return {market,symbol,tick,analysis,mtf,mtfBars,scannedAt:new Date().toISOString()};
 }
 function renderRadar(result){
