@@ -587,7 +587,7 @@ function updateChartAnalysisSummary(best){
  const title=$('chartAnalysisTitle'),stateEl=$('chartAnalysisState'),summary=$('chartAnalysisSummary');
  if(!title||!stateEl||!summary)return;
  if(!best){title.textContent='No qualifying ICT setup right now';stateEl.textContent='WAITING';summary.textContent='No trade plan is displayed because the full confirmation sequence is not present. The chart can still show confirmed FVGs, liquidity pools and structure levels. Wait for a liquidity raid → displacement → MSS/BOS → valid order-block retracement with multi-timeframe alignment.';return;}
- title.textContent=(best.side==='bullish'?'BULLISH':'BEARISH')+' · '+best.type;
+ title.textContent=(best.side==='bullish'?'BUY':'SELL')+' SETUP CONFIRMED · '+best.type;
  stateEl.textContent=best.status||'CONFIRMED';
  const zone=Array.isArray(best.zone)?'OB zone '+fmt(best.zone[0])+' – '+fmt(best.zone[1])+' · ':'';
  const targets=(best.targets||[best.target]).filter(Number.isFinite).map((v,i)=>'TP'+(i+1)+' '+fmt(v)).join(' · ');
