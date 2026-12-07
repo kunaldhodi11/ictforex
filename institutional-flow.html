@@ -511,7 +511,17 @@ function renderTradingViewChart(){
   const credit=document.createElement('div');credit.className='tradingview-widget-copyright';credit.innerHTML='<a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank"><span>Track all markets on TradingView</span></a>';box.appendChild(credit);
   const script=document.createElement('script');script.type='text/javascript';script.async=true;script.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
   script.text=JSON.stringify({autosize:true,symbol,interval,timezone:'Asia/Kolkata',theme:'dark',style:'1',locale:'en',allow_symbol_change:false,calendar:false,hide_top_toolbar:false,hide_legend:false,hide_side_toolbar:true,save_image:false,withdateranges:true,details:false,hotlist:false,studies:[],support_host:'https://www.tradingview.com'});
-  host.replaceChildren(box);tvLoaded=true;tvRenderedKey=renderKey;
+  script.onerror=()=>{
+    tvLoaded=false;tvRenderedKey='';
+    const failed=document.createElement('div');failed.style.cssText='height:100%;min-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;color:#d9b45f;background:#090b10';
+    const message=document.createElement('div');message.textContent='TradingView chart could not connect. Check your network or retry.';failed.appendChild(message);
+    const retry=document.createElement('button');retry.type='button';retry.textContent='Retry chart';retry.style.cssText='padding:9px 16px;border:1px solid #d9b45f;border-radius:8px;background:#17130b;color:#f4d58a;cursor:pointer';retry.addEventListener('click',renderTradingViewChart);failed.appendChild(retry);
+    const link=document.createElement('a');link.href='https://www.tradingview.com/chart/?symbol='+encodeURIComponent(symbol);link.target='_blank';link.rel='noopener';link.textContent='Open this market on TradingView';link.style.color='#f4d58a';failed.appendChild(link);
+    host.replaceChildren(failed);
+  };
+  host.replaceChildren(box);
+  box.appendChild(script);
+  tvLoaded=true;tvRenderedKey=renderKey;
 }
 window.loadOfficialTradingViewChart=function(market,timeframe){
   tvSelectedMarket=market||tvSelectedMarket;tvSelectedTimeframe=timeframe||tvSelectedTimeframe;
