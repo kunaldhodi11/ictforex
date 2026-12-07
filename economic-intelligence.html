@@ -46,37 +46,30 @@ footer{text-align:center;color:#968b70;font-size:10px;padding:20px;border-top:1p
 </section>
 
 
-<section class="panel calendar-panel" style="margin-bottom:14px">
+<section class="panel" style="margin-bottom:14px" id="highImpactOnly">
   <div class="head">
     <div>
-      <div class="eyebrow">LIVE RELEASE SCHEDULE · INVESTING.COM</div>
-      <h2>Upcoming Economic News — IST</h2>
-      <div class="small">Live calendar widget · timezone configured in your supplied embed · event times update from Investing.com</div>
+      <div class="eyebrow">FILTERED ECONOMIC FEED · HIGH IMPACT ONLY</div>
+      <h2>High-Impact News — IST</h2>
+      <div class="small">Only ★★ High and ★★★ Very High / Extreme releases are shown. Routine and low-impact events are excluded.</div>
     </div>
-    <span class="status"><i></i> LIVE CALENDAR</span>
+    <span class="status"><i></i> HIGH IMPACT FILTER</span>
   </div>
-  <div class="calendar-frame">
-    <iframe
-      src="https://sslecal2.investing.com?columns=exc_flags,exc_currency,exc_importance,exc_actual,exc_forecast,exc_previous&features=datepicker,timezone&countries=25,32,6,37,72,22,17,39,14,10,35,43,56,36,110,11,26,12,4,5&calType=day&timeZone=23&lang=1"
-      title="Investing.com live economic calendar"
-      loading="lazy"
-      referrerpolicy="strict-origin-when-cross-origin"
-      allowtransparency="true"></iframe>
-  </div>
-  <div class="calendar-credit">Real Time Economic Calendar provided by <a href="https://www.investing.com/" rel="nofollow noopener" target="_blank">Investing.com</a>.</div>
-  <div class="note">Calendar event times are supplied by Investing.com. Check the displayed timezone selector before relying on a release time. This is a calendar feed, not a trade signal; event impact and price direction can differ.</div>
+  <div class="star-legend"><span><b>★★★</b> Very High / Extreme</span><span><b>★★</b> High</span><span>Past events hide automatically · countdown updates every second</span></div>
+  <div class="note">This is a curated high-impact schedule, not a full daily calendar. Release dates and times are based on official agency schedules where published; check the linked source if an agency changes a date.</div>
+  <div class="small" style="margin-top:10px">Official sources: <a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener">Federal Reserve FOMC calendar</a> · <a href="https://www.bls.gov/schedule/2026/12_sched.htm" target="_blank" rel="noopener">BLS December schedule</a> · <a href="https://www.bea.gov/news/schedule" target="_blank" rel="noopener">BEA release schedule</a></div>
 </section>
 
 
 <section class="panel" style="margin-bottom:14px" id="upcomingReleases">
   <div class="head">
-    <div><div class="eyebrow">HIGH-IMPACT WATCHLIST · INDIA TIME</div><h2>Next Important Releases — IST</h2>
-      <div class="small">Official US release schedules converted to India Standard Time (UTC+5:30).</div>
+    <div><div class="eyebrow">★★ HIGH + ★★★ VERY HIGH · INDIA TIME</div><h2>Upcoming High-Impact Releases</h2>
+      <div class="small">Only selected market-moving US events. Times shown in India Standard Time (IST).</div>
     </div>
-    <span class="status"><i></i> COUNTDOWN</span>
+    <span class="status"><i></i> LIVE COUNTDOWN</span>
   </div>
-  <div class="star-legend"><span><b>★★★</b> Very high / extreme impact</span><span>Countdown refreshes every second.</span></div>
-  <div class="events">
+  <div class="star-legend"><span><b>★★★</b> Very High / Extreme</span><span><b>★★</b> High</span><span>Only future releases are displayed.</span></div>
+  <div class="events" id="upcomingHighImpactEvents">
     <div class="event" data-release="2026-12-10T00:30:00+05:30">
       <div><strong>10 Dec 2026</strong><small>Thursday · IST</small></div>
       <div><strong>★★★ FOMC Rate Decision</strong><div class="markets">12:30 AM IST · Federal Reserve</div></div>
@@ -94,8 +87,13 @@ footer{text-align:center;color:#968b70;font-size:10px;padding:20px;border-top:1p
     </div>
     <div class="event" data-release="2026-12-15T19:00:00+05:30">
       <div><strong>15 Dec 2026</strong><small>Tuesday · IST</small></div>
-      <div><strong>★★★ US PPI</strong><div class="markets">7:00 PM IST · Bureau of Labor Statistics</div></div>
-      <div class="rank very"><span class="stars">★★★</span><span class="release-countdown">Calculating…</span></div>
+      <div><strong>★★ US PPI</strong><div class="markets">7:00 PM IST · Bureau of Labor Statistics</div></div>
+      <div class="rank high"><span class="stars">★★</span><span class="release-countdown">Calculating…</span></div>
+    </div>
+    <div class="event" data-release="2026-12-16T19:00:00+05:30">
+      <div><strong>16 Dec 2026</strong><small>Wednesday · IST</small></div>
+      <div><strong>★★ US Retail Sales</strong><div class="markets">7:00 PM IST · US Census Bureau</div></div>
+      <div class="rank high"><span class="stars">★★</span><span class="release-countdown">Calculating…</span></div>
     </div>
     <div class="event" data-release="2026-12-23T19:00:00+05:30">
       <div><strong>23 Dec 2026</strong><small>Wednesday · IST</small></div>
@@ -107,29 +105,9 @@ footer{text-align:center;color:#968b70;font-size:10px;padding:20px;border-top:1p
       <div><strong>★★ US GDP — Third Estimate</strong><div class="markets">7:00 PM IST · Bureau of Economic Analysis</div></div>
       <div class="rank high"><span class="stars">★★</span><span class="release-countdown">Calculating…</span></div>
     </div>
-    <div class="event" data-release="2027-01-08T19:00:00+05:30">
-      <div><strong>8 Jan 2027</strong><small>Friday · IST</small></div>
-      <div><strong>★★★ US Nonfarm Payrolls</strong><div class="markets">7:00 PM IST · BLS Employment Situation</div></div>
-      <div class="rank very"><span class="stars">★★★</span><span class="release-countdown">Calculating…</span></div>
-    </div>
-    <div class="event" data-release="2027-01-13T19:00:00+05:30">
-      <div><strong>13 Jan 2027</strong><small>Wednesday · IST</small></div>
-      <div><strong>★★★ US CPI / Core CPI</strong><div class="markets">7:00 PM IST · Bureau of Labor Statistics</div></div>
-      <div class="rank very"><span class="stars">★★★</span><span class="release-countdown">Calculating…</span></div>
-    </div>
-    <div class="event" data-release="2027-01-14T19:00:00+05:30">
-      <div><strong>14 Jan 2027</strong><small>Thursday · IST</small></div>
-      <div><strong>★★ US PPI</strong><div class="markets">7:00 PM IST · Bureau of Labor Statistics</div></div>
-      <div class="rank high"><span class="stars">★★</span><span class="release-countdown">Calculating…</span></div>
-    </div>
-    <div class="event" data-release="2026-12-16T19:00:00+05:30">
-      <div><strong>16 Dec 2026</strong><small>Wednesday · IST</small></div>
-      <div><strong>★★ US Retail Sales</strong><div class="markets">7:00 PM IST · US Census Bureau</div></div>
-      <div class="rank high"><span class="stars">★★</span><span class="release-countdown">Calculating…</span></div>
-    </div>
   </div>
-  <div class="note">Schedule checked against Federal Reserve, BLS and BEA calendars. US releases shown at 8:30 a.m. Eastern convert to 7:00 p.m. IST in December and January (EST). FOMC 2:00 p.m. / 2:30 p.m. Eastern converts to 12:30 a.m. / 1:00 a.m. IST on the following date. Always re-check official calendars for changes.</div>
-  <div class="small" style="margin-top:9px">Official schedules: <a href="https://www.federalreserve.gov/newsevents/2026-december.htm" target="_blank" rel="noopener">Federal Reserve</a> · <a href="https://www.bls.gov/schedule/2026/12_sched.htm" target="_blank" rel="noopener">BLS Dec</a> · <a href="https://www.bls.gov/schedule/2027/01_sched.htm" target="_blank" rel="noopener">BLS Jan</a> · <a href="https://www.bea.gov/news/schedule" target="_blank" rel="noopener">BEA</a></div>
+  <div id="noHighImpactEvents" class="note" hidden>No scheduled high-impact releases are listed right now. Check the official calendars below for schedule changes.</div>
+  <div class="note">The November 2026 US jobs report was released on 4 December and is intentionally not shown as upcoming. Release schedules can change; event impact is a baseline classification, not a forecast of price direction.</div>
 </section>
 
 <section class="grid">
@@ -186,7 +164,7 @@ footer{text-align:center;color:#968b70;font-size:10px;padding:20px;border-top:1p
 <script>
 
 (function(){
- const rows=[...document.querySelectorAll('#upcomingReleases [data-release]')];
+ const rows=[...document.querySelectorAll('#upcomingHighImpactEvents [data-release]')];
  const pad=n=>String(n).padStart(2,'0');
  function updateReleaseCountdowns(){
   const now=Date.now();
@@ -195,7 +173,7 @@ footer{text-align:center;color:#968b70;font-size:10px;padding:20px;border-top:1p
    const output=row.querySelector('.release-countdown');
    if(!output||!Number.isFinite(target)) return;
    let diff=target-now;
-   if(diff<=0){output.textContent='RELEASED';return;}
+   if(diff<=0){row.hidden=true;return;} row.hidden=false;
    const days=Math.floor(diff/86400000);diff%=86400000;
    const hours=Math.floor(diff/3600000);diff%=3600000;
    const minutes=Math.floor(diff/60000);diff%=60000;
@@ -203,8 +181,9 @@ footer{text-align:center;color:#968b70;font-size:10px;padding:20px;border-top:1p
    output.textContent=(days?days+'d ':'')+pad(hours)+'h '+pad(minutes)+'m '+pad(seconds)+'s';
   });
  }
- updateReleaseCountdowns();
- setInterval(updateReleaseCountdowns,1000);
+ function updateEmptyState(){const visible=rows.some(row=>!row.hidden);const empty=document.getElementById('noHighImpactEvents');if(empty)empty.hidden=visible;}
+ updateReleaseCountdowns();updateEmptyState();
+ setInterval(()=>{updateReleaseCountdowns();updateEmptyState();},1000);
 })();
 
 (function(){
