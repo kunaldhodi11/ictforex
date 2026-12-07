@@ -72,16 +72,23 @@ function notifyNewSetups(results){
  });
 }
 async function connectLive(symbol){
- if(!window.signalR||!window.signalR.HubConnectionBuilder){$('feedState').textContent='REST SNAPSHOT';return}
+ if(!window.signalR||!window.signalR.HubConnectionBuilder){$('feedState').textContent='REST SNAPSHOT · LIVE LIBRARY UNAVAILABLE';return}
  if(!state.hub){
   state.hub=new signalR.HubConnectionBuilder().withUrl('https://biquote.io/hubs/tick').withAutomaticReconnect().build();
   state.hub.on('ReceiveTick',payload=>{(Array.isArray(payload)?payload:[payload]).forEach(updateLiveTick)});
-  state.hub.onreconnecting(()=>{$('feedState').textContent='STREAM RECONNECTING'});
-  state.hub.onreconnected(async()=>{state.subscribedSymbol=null;if(state.symbol)await connectLive(state.symbol)});
-   state.hub.onclose(()=>{$('feedState').textContent='STREAM OFFLINE · WAITING FOR REST RETRY';state.subscribedSymbol=null});
+  state.hub.onreconnecting(()=>{$('feedState').textContent='STREAM RECONNECTING';state.subscribedSymbol=null});
+  state.hub.onreconnected(async()=>{state.subscribedSymbol=null;if(state.symbol){try{await connectLive(state.symbol)}catch(error){$('feedState').textContent='STREAM RESUBSCRIBE FAILED · REST SNAPSHOT'}}});
+  state.hub.onclose(()=>{$('feedState').textContent='STREAM OFFLINE · REST SNAPSHOT';state.subscribedSymbol=null});
  }
  if(state.subscribedSymbol===symbol&&state.hub.state===signalR.HubConnectionState.Connected)return;
- if(state.hub.state!==signalR.HubConnectionState.Connected)await state.hub.start();
+ if(state.hub.state!==signalR.HubConnectionState.Connected){
+  let lastError=null,connected=false;
+  for(let attempt=0;attempt<3&&!connected;attempt++){
+   try{await state.hub.start();connected=true}
+   catch(error){lastError=error;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,1000*Math.pow(2,attempt)))}
+  }
+  if(!connected)throw new Error('Live tick connection failed after 3 attempts: '+String(lastError&&lastError.message||lastError||'unknown connection error'));
+ }
  if(state.subscribedSymbol&&state.subscribedSymbol!==symbol){
   await state.hub.invoke('Unsubscribe',[state.subscribedSymbol]);
   state.subscribedSymbol=null;
@@ -90,7 +97,7 @@ async function connectLive(symbol){
   await state.hub.invoke('Subscribe',[symbol]);
   state.subscribedSymbol=symbol;
  }
- $('feedState').textContent='REST SNAPSHOT';
+ $('feedState').textContent='STREAM CONNECTED · WAITING FOR TICK';
 }
 function epochMs(value){
  if(typeof value==='number'&&Number.isFinite(value))return value<1e12?value*1000:value;
@@ -727,7 +734,7 @@ async function scan(selectedOnly=false){
   if(!selected)throw Error(state.market+' scan unavailable. See Market Radar for each market status.');
   state.symbol=selected.symbol;
   const retryButton=$('refresh');if(retryButton)retryButton.textContent='↻ Refresh scan';
-  connectLive(selected.symbol).catch(()=>{$('feedState').textContent='REST SNAPSHOT';});
+  connectLive(selected.symbol).catch(error=>{$('feedState').textContent='LIVE STREAM UNAVAILABLE · REST SNAPSHOT';const note=$('feedNote');if(note)note.textContent+=' SignalR: '+String(error&&error.message||error);});
   render(selected);
  }catch(e){
   const retryButton=$('refresh');if(retryButton)retryButton.textContent='↻ Retry';
