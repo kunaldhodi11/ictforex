@@ -7,7 +7,7 @@
 #enableAlerts:hover{background:rgba(54,211,154,.1)}
 
 #marketChart{position:relative}
-.chart-overlay{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.chart-overlay{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;contain:layout paint;transform:translateZ(0);backface-visibility:hidden}
 .chart-zone{position:absolute;left:8px;right:56px;min-height:3px;border-top:1px solid;border-bottom:1px solid;display:flex;align-items:flex-start}
 .chart-zone.bullish{background:rgba(54,211,154,.10);border-color:rgba(54,211,154,.5)}
 .chart-zone.bearish{background:rgba(240,120,120,.10);border-color:rgba(240,120,120,.5)}
