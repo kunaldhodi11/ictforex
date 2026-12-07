@@ -788,7 +788,7 @@ async function waitForIdleScan(){
    await new Promise(resolve=>setTimeout(resolve,250));
   }
  }
- function scan(selectedOnly=false){
+ async function scan(selectedOnly=false){
  if(state.scanning){state.scanRequested=true;return}state.scanning=true;
  const scanMarketSelection=state.market,scanTimeframeSelection=state.tf;
   const markets=selectedOnly?[scanMarketSelection]:['XAUUSD','NAS100','US30','USDJPY','EURUSD','BTCUSD'];
