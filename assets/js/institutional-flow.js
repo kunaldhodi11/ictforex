@@ -7,7 +7,7 @@ function timeframeSeconds(tf){return ({'1m':60,'5m':300,'15m':900,'1h':3600,'4h'
 function istTime(seconds){return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(seconds*1000))}
 function updateCandleTimer(){const el=$('candleTimer');if(!el)return;const now=Math.floor(Date.now()/1000),duration=timeframeSeconds(state.tf),start=Math.floor(now/duration)*duration,end=start+duration,left=end-now;el.textContent=state.tf.toUpperCase()+' · '+istTime(start)+'–'+istTime(end)+' IST · closes in '+String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');el.title='Current '+state.tf+' candle start and close times in India Standard Time';}
 const savedMarket=(()=>{try{return localStorage.getItem('ictflow:selected-market')}catch(e){return null}})();
-const state={market:['XAUUSD','NAS100','USDJPY','EURUSD','BTCUSD'].includes(savedMarket)?savedMarket:'XAUUSD',tf:'1m',symbol:null,scan:[],timer:null,chart:null,candleSeries:null,lines:[],hub:null,subscribedSymbol:null,liveCandle:null,chartHasData:false,chartLastTime:null,pendingLiveCandle:null,liveFrame:null,lastPriceLine:null,lastTickAt:0,alertsEnabled:false,alerted:new Set(),overlay:null,chartZones:[],overlayFrame:null,overlayTimer:null,scanning:false,scanRequested:false,xray:null,lastLivePrice:null,lastTickDirection:'WAITING',lastFlowAt:0,flowEvents:[],tickUiFrame:null,pendingTickUiPrice:null};
+const state={market:['XAUUSD','NAS100','USDJPY','EURUSD','BTCUSD'].includes(savedMarket)?savedMarket:'XAUUSD',tf:'1m',symbol:null,scan:[],timer:null,chart:null,candleSeries:null,lines:[],lineMap:new Map(),hub:null,subscribedSymbol:null,liveCandle:null,chartHasData:false,chartLastTime:null,pendingLiveCandle:null,liveFrame:null,lastPriceLine:null,lastTickAt:0,alertsEnabled:false,alerted:new Set(),overlay:null,chartZones:[],overlayFrame:null,overlayTimer:null,scanning:false,scanRequested:false,xray:null,lastLivePrice:null,lastTickDirection:'WAITING',lastFlowAt:0,flowEvents:[],tickUiFrame:null,pendingTickUiPrice:null};
 const candidates={XAUUSD:['XAUUSD','GOLD'],NAS100:['NAS100','US100','USTEC','NASDAQ100','NDX100','NQ100','NAS100.cash']};
 async function get(url, timeoutMs = 10000) {
  const controller = new AbortController();
@@ -471,7 +471,7 @@ function resetChartForMarket(){
  if(!state.chart||!state.candleSeries)return;
  try{state.candleSeries.setData([])}catch(e){}
  state.lines.forEach(line=>{try{state.candleSeries.removePriceLine(line)}catch(e){}});
- state.lines=[];
+ state.lines=[];state.lineMap.clear();
  if(state.lastPriceLine){try{state.lastPriceLine.applyOptions({price:0})}catch(e){}}
  const title=$('chartTitle');if(title)title.textContent=state.market+' · '+state.tf.toUpperCase()+(state.tf==='1m'?' EXECUTION':' CHART');
  const status=$('chartStatus');if(status)status.textContent='LOADING '+state.market+' · '+state.tf.toUpperCase();
@@ -581,16 +581,25 @@ function drawChart(bars,results){
  }
  state.chartLastTime=Math.max(state.chartLastTime||0,last.time);
  if(state.lastPriceLine)state.lastPriceLine.applyOptions({price:(state.liveCandle||clean[clean.length-1]).close});
- state.lines.forEach(line=>{try{state.candleSeries.removePriceLine(line)}catch(e){}});state.lines=[];
- const best=results[0];const colors={Entry:'#70b9e8',Stop:'#f07878',TP1:'#36d39a',TP2:'#8bd8b7',TP3:'#d8b66c'};
- if(best){[['Entry',best.entry],['Stop',best.stop],['TP1',(best.targets||[best.target])[0]],['TP2',(best.targets||[])[1]],['TP3',(best.targets||[])[2]]].filter(x=>Number.isFinite(x[1])).forEach(([title,price])=>state.lines.push(state.candleSeries.createPriceLine({price,title,color:colors[title],lineWidth:title==='TP1'?2:1,lineStyle:LightweightCharts.LineStyle.Dashed,axisLabelVisible:true})))}
+ const best=results[0],colors={Entry:'#70b9e8',Stop:'#f07878',TP1:'#36d39a',TP2:'#8bd8b7',TP3:'#d8b66c'};
+ const desired=new Map();
+ const addLine=(key,price,title,color,lineWidth,lineStyle)=>{if(Number.isFinite(price))desired.set(key,{price,title,color,lineWidth,lineStyle,axisLabelVisible:true})};
+ if(best){[['Entry',best.entry],['Stop',best.stop],['TP1',(best.targets||[best.target])[0]],['TP2',(best.targets||[])[1]],['TP3',(best.targets||[])[2]]].forEach(([title,price])=>addLine(title,price,title,colors[title],title==='TP1'?2:1,LightweightCharts.LineStyle.Dashed))}
  const closedBars=bars.filter(x=>!x.isOpen&&[x.open,x.high,x.low,x.close].every(Number.isFinite));
  const chartXray=closedBars.length>=25?getMarketXray(closedBars):null;
  if(chartXray){
-  if(chartXray.bsl!==null)state.lines.push(state.candleSeries.createPriceLine({price:chartXray.bsl,title:'BSL · EQH pool',color:'#d8a85d',lineWidth:1,lineStyle:LightweightCharts.LineStyle.Dotted,axisLabelVisible:true}));
-  if(chartXray.ssl!==null)state.lines.push(state.candleSeries.createPriceLine({price:chartXray.ssl,title:'SSL · EQL pool',color:'#d8a85d',lineWidth:1,lineStyle:LightweightCharts.LineStyle.Dotted,axisLabelVisible:true}));
-  if(chartXray.brokenLevel!==null)state.lines.push(state.candleSeries.createPriceLine({price:chartXray.brokenLevel,title:chartXray.breakType,color:chartXray.breakSide==='bullish'?'#36d39a':'#f07878',lineWidth:2,lineStyle:LightweightCharts.LineStyle.Solid,axisLabelVisible:true}));
+  addLine('BSL',chartXray.bsl,'BSL · EQH pool','#d8a85d',1,LightweightCharts.LineStyle.Dotted);
+  addLine('SSL',chartXray.ssl,'SSL · EQL pool','#d8a85d',1,LightweightCharts.LineStyle.Dotted);
+  addLine('Structure',chartXray.brokenLevel,chartXray.breakType,chartXray.breakSide==='bullish'?'#36d39a':'#f07878',2,LightweightCharts.LineStyle.Solid);
  }
+ // Reuse existing price-line objects; only create, update or remove when a level changes.
+ for(const [key,entry] of state.lineMap){if(!desired.has(key)){try{state.candleSeries.removePriceLine(entry.line)}catch(e){}state.lineMap.delete(key)}}
+ for(const [key,options] of desired){
+  const existing=state.lineMap.get(key);
+  if(existing){if(existing.signature!==JSON.stringify(options)){existing.line.applyOptions(options);existing.signature=JSON.stringify(options)}}
+  else{const line=state.candleSeries.createPriceLine(options);state.lineMap.set(key,{line,signature:JSON.stringify(options)})}
+ }
+ state.lines=Array.from(state.lineMap.values(),entry=>entry.line);
  const zones=chartXray?chartXray.activeZones.slice(-6).map(z=>({zone:[z.low,z.high],time:Math.floor(epochMs(z.time)/1000),side:z.side,label:z.side.toUpperCase()+' FVG · '+z.state,kind:'fvg'})).filter(z=>Number.isFinite(z.time)):[];
  const setupZones=results.slice(0,5).map(r=>({zone:r.zone,time:Math.floor(Date.parse(r.time)/1000),side:r.side,label:r.type.toUpperCase(),kind:'setup'})).filter(z=>Number.isFinite(z.time));
  state.chartZones=[...zones,...setupZones];scheduleChartOverlayRedraw();
