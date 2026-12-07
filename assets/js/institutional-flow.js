@@ -700,17 +700,19 @@ function renderRadarError(market,error){
  const p=market==='XAUUSD'?'radarXau':'radarNas',set=(suffix,value)=>{const el=$(p+suffix);if(el)el.textContent=value};
  set('State','UNAVAILABLE');set('Price','—');set('Bias','Unavailable');set('Setups','—');set('Best',error.message);set('Time','Last scan failed');
 }
-async function scan(){
+async function scan(selectedOnly=false){
  if(state.scanning){state.scanRequested=true;return}state.scanning=true;
  const scanMarketSelection=state.market;
- // Chart rendering loads independently; provider scans must not wait for a CDN.
- $('feedState').textContent='SCANNING BOTH MARKETS';$('radarStatus').textContent='SCANNING';const retryButton=$('refresh');if(retryButton)retryButton.textContent='Scanning…';
+ const markets=selectedOnly?[scanMarketSelection]:['XAUUSD','NAS100'];
+ // Keep the initial/manual radar scan comprehensive, but let the recurring
+ // refresh focus on the selected instrument to reduce background CPU/network load.
+ $('feedState').textContent=selectedOnly?'REFRESHING '+scanMarketSelection:'SCANNING BOTH MARKETS';$('radarStatus').textContent='SCANNING';const retryButton=$('refresh');if(retryButton)retryButton.textContent='Scanning…';
  $('bullishList').innerHTML='<div class="loading">Scanning bullish setups…</div>';$('bearishList').innerHTML='<div class="loading">Scanning bearish setups…</div>';
  try{
-  const results=await Promise.allSettled(['XAUUSD','NAS100'].map(scanMarket));
+  const results=await Promise.allSettled(markets.map(scanMarket));
   let selected=null,success=0;
-  results.forEach((result,i)=>{const market=i===0?'XAUUSD':'NAS100';if(result.status==='fulfilled'){success++;renderRadar(result.value);if(market===scanMarketSelection)selected=result.value}else renderRadarError(market,result.reason)});
-  $('radarStatus').textContent=success===2?'BOTH MARKETS SCANNED':success===1?'PARTIAL DATA':'DATA UNAVAILABLE';
+  results.forEach((result,i)=>{const market=markets[i];if(result.status==='fulfilled'){success++;renderRadar(result.value);if(market===scanMarketSelection)selected=result.value}else renderRadarError(market,result.reason)});
+  $('radarStatus').textContent=success===markets.length?(markets.length===2?'BOTH MARKETS SCANNED':'SELECTED MARKET UPDATED'):success>0?'PARTIAL DATA':'DATA UNAVAILABLE';
   if(scanMarketSelection!==state.market){state.scanRequested=true;return}
   if(!selected)throw Error(state.market+' scan unavailable. See Market Radar for each market status.');
   state.symbol=selected.symbol;
@@ -770,5 +772,5 @@ function refreshFeedFreshness(){
 }
 updateChartClock();updateCandleTimer();setInterval(updateChartClock,1000);setInterval(updateCandleTimer,1000);setInterval(refreshFeedFreshness,5000);
 ensureChartLibrary().then(()=>{const status=$('chartStatus');if(status)status.textContent=state.lastData?'CHART READY · DATA LOADED':'CHART READY · WAITING FOR DATA';if(state.lastData){const bars=state.lastData.mtfBars&&state.lastData.mtfBars[state.tf]&&state.lastData.mtfBars[state.tf].length?state.lastData.mtfBars[state.tf]:state.lastData.analysis.bars;drawChart(bars,state.tf==='1m'?state.lastData.analysis.results:[])}}).catch(e=>{const status=$('chartStatus'),foot=$('chartFoot');if(status)status.textContent='CHART LIBRARY ERROR';if(foot)foot.textContent=e.message});
-scan();state.timer=setInterval(scan,60000);
+scan();state.timer=setInterval(()=>scan(true),60000);
 })();
