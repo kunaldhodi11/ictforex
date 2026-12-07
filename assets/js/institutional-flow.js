@@ -41,8 +41,11 @@ function queueLiveCandle(price,timestamp){
  const isNewCandle=!state.liveCandle||state.liveCandle.time!==time;
  if(isNewCandle){
   const bars=state.lastData&&state.lastData.mtfBars&&state.lastData.mtfBars[state.tf]||[];
-  const seed=bars.find(bar=>candleEpochSeconds(bar)===time);
-  state.liveCandle=seed?{time,open:Number(seed.open),high:Math.max(Number(seed.high),price),low:Math.min(Number(seed.low),price),close:price}:{time,open:price,high:price,low:price,close:price};
+  const seed=bars.find(bar=>candleEpochSeconds(bar)===time&&[bar.open,bar.high,bar.low,bar.close].every(v=>Number.isFinite(Number(v))));
+  // Never invent a candle's open from its first received tick. That can reverse
+  // its red/green direction versus the provider's completed OHLC candle.
+  if(!seed)return;
+  state.liveCandle={time,open:Number(seed.open),high:Math.max(Number(seed.high),price),low:Math.min(Number(seed.low),price),close:price};
  }else{
   state.liveCandle.high=Math.max(state.liveCandle.high,price);
   state.liveCandle.low=Math.min(state.liveCandle.low,price);
