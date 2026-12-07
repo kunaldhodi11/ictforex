@@ -1,7 +1,7 @@
 /**
  * ICT Forex candle recorder.
  * Scheduled by GitHub Actions every five minutes; it does not depend on a user's device.
- * Stores closed 1m candles and UTC-aligned 5m/15m/1h/4h candles in Firestore.
+ * Stores only closed 1m candles; higher timeframes are aggregated by the chart client.
  */
 const admin = require("firebase-admin");
 
@@ -131,7 +131,7 @@ async function writeNewBars(db, market, symbol, timeframe, bars, startedAt) {
   const fresh = bars.filter((bar) =>
     bar.time + seconds > startedAt &&
     (latestStoredTime === null || bar.time > latestStoredTime) &&
-    bar.lastMinute + 60 >= bar.time + seconds
+    (seconds === 60 || bar.lastMinute + 60 >= bar.time + seconds)
   );
   if (!fresh.length) return 0;
 
@@ -173,11 +173,9 @@ async function recordMarket(db, market, aliases, activeNames, startedAt) {
     return {};
   }
 
-  const saved = {};
-  for (const [timeframe, seconds] of Object.entries(TIMEFRAMES)) {
-    const aggregated = timeframe === "1m" ? bars1m : aggregateBars(bars1m, seconds);
-    saved[timeframe] = await writeNewBars(db, market, symbol, timeframe, aggregated, startedAt);
-  }
+  const saved = {
+    "1m": await writeNewBars(db, market, symbol, "1m", bars1m, startedAt)
+  };
   log("Market recorder result", { market, symbol, saved });
   return saved;
 }
