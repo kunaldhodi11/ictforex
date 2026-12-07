@@ -146,7 +146,7 @@ function analyze(bars){
   if(b[i].high>b[i-1].high&&b[i].high>b[i-2].high&&b[i].high>=b[i+1].high&&b[i].high>=b[i+2].high)pivots.push({side:'high',price:b[i].high,index:i,confirmedAt:i+2});
   if(b[i].low<b[i-1].low&&b[i].low<b[i-2].low&&b[i].low<=b[i+1].low&&b[i].low<=b[i+2].low)pivots.push({side:'low',price:b[i].low,index:i,confirmedAt:i+2});
  }
- const results=[],lookbackStart=Math.max(20,b.length-30);
+ const results=[],confirmations=[],lookbackStart=Math.max(20,b.length-30);
  for(let si=lookbackStart;si<b.length-2;si++){
   const sweep=b[si],atr=atrAt(si),tolerance=Math.max(0.01,atr*0.10),penetration=Math.max(0.01,atr*0.02);
   const pools=[];
@@ -211,6 +211,9 @@ function analyze(bars){
   const later=b.slice(confirmed.index+1),zoneInvalid=side==='bullish'?later.some(c=>c.close<confirmed.zone[0]):later.some(c=>c.close>confirmed.zone[1]);
   const sweepInvalid=side==='bullish'?later.some(c=>c.low<sweepExtreme):later.some(c=>c.high>sweepExtreme);
   if(zoneInvalid||sweepInvalid)continue;
+  // Preserve the confirmed 5M sweep → displacement → MSS event independently
+  // from whether that timeframe has its own 2R–15R liquidity target.
+  confirmations.push({side,time:confirmed.confirmationTime,evidence:{sweepIndex:si,mssIndex:confirmed.index}});
   const entry=(confirmed.zone[0]+confirmed.zone[1])/2;
   const touched=later.some(c=>c.low<=entry&&c.high>=entry);
   const buffer=Math.max(atr*0.1,Math.abs(entry)*0.0001);
@@ -245,7 +248,7 @@ function analyze(bars){
  const latestBySide={};results.sort((a,b)=>b.evidence.mssIndex-a.evidence.mssIndex).forEach(r=>{if(!latestBySide[r.side])latestBySide[r.side]=r});
  const qualified=Object.values(latestBySide);
  const prior=b.slice(-21,-1),hi=Math.max(...prior.map(x=>x.high)),lo=Math.min(...prior.map(x=>x.low));
- return {bars:b,last,results:qualified,bias:last.close>avg(b.slice(-20).map(x=>x.close))?'Bullish':last.close<avg(b.slice(-20).map(x=>x.close))?'Bearish':'Neutral',hi,lo};
+ return {bars:b,last,results:qualified,confirmations,bias:last.close>avg(b.slice(-20).map(x=>x.close))?'Bullish':last.close<avg(b.slice(-20).map(x=>x.close))?'Bearish':'Neutral',hi,lo};
 }
 function applyMtfEntryGate(analysis,mtf){
   const direction=m=>{
@@ -277,7 +280,7 @@ function applyMtfEntryGate(analysis,mtf){
    }
    // 5M confirms the directional sweep/displacement/MSS; 1M is the entry refinement.
    // Requiring the independent 5M MSS zone to overlap the 1M entry zone was over-restrictive.
-   const five=(mtf['5m']&&mtf['5m'].setups||[]).find(z=>{
+   const five=(mtf['5m']&&mtf['5m'].confirmations||[]).find(z=>{
     const t=Date.parse(z.time),e=z.evidence||{};
     const confirmed=Number.isFinite(e.sweepIndex)&&Number.isFinite(e.mssIndex);
     return z.side===r.side&&confirmed&&Number.isFinite(t)&&t<=signalTime&&signalTime-t<=15*60000;
@@ -702,7 +705,7 @@ async function scanMarket(market){
   mtfBars[tf]=bars;if(tf===selectedTf)selectedBars=bars;
   try{
    const a=analyze(bars),x=getMarketXray(a.bars);
-   mtf[tf]={bias:a.bias,structure:x.structure,bars:a.bars.length,xray:x,setups:a.results};
+   mtf[tf]={bias:a.bias,structure:x.structure,bars:a.bars.length,xray:x,setups:a.results,confirmations:a.confirmations};
    mtfStatus[tf]={ok:true,completed:a.bars.length};
   }catch(e){
    mtf[tf]={bias:'Unavailable',structure:'Unavailable',bars:0,xray:null,setups:[]};
