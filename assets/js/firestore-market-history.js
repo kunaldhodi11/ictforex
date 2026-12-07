@@ -19,11 +19,12 @@ try {
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
   const db = getFirestore(app);
   window.ICT_FIRESTORE_HISTORY = {
-    async fetchOlder({ market, before, limit: pageSize = 1000 }) {
+    async fetchOlder({ market, before, interval = "1m", limit: pageSize = 1000 }) {
       if (!/^(XAUUSD|NAS100|US30|USDJPY|EURUSD|BTCUSD)$/.test(String(market))) {
         throw new Error("Unsupported market history request.");
       }
-      const parent = collection(db, "marketCandles", market, "bars");
+      if (!/^(1m|5m|15m|1h|4h)$/.test(String(interval))) throw new Error("Unsupported timeframe history request.");
+      const parent = collection(db, "marketCandles", market, "bars_" + interval);
       const q = query(
         parent,
         where("time", "<", Number(before)),
