@@ -251,6 +251,7 @@
     <div class="market-pills market-tabs">
       <button class="market active" data-market="XAUUSD">XAUUSD <small>GOLD</small></button>
       <button class="market" data-market="NAS100">NAS100 <small>NASDAQ</small></button>
+      <button class="market" data-market="US30">US30 <small>DOW JONES</small></button>
       <button class="market" data-market="USDJPY">USDJPY</button>
       <button class="market" data-market="EURUSD">EURUSD</button>
       <button class="market" data-market="BTCUSD">BTCUSD</button>
@@ -491,10 +492,11 @@
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
 <script src="/assets/js/institutional-flow.js?v=20261207-signal-diagnostics1" defer></script>
 <script>
-let tvSelectedMarket=(()=>{try{const saved=localStorage.getItem('ictflow:selected-market');return ['XAUUSD','NAS100','USDJPY','EURUSD','BTCUSD'].includes(saved)?saved:'XAUUSD'}catch(e){return 'XAUUSD'}})(),tvSelectedTimeframe=(()=>{try{const tf=localStorage.getItem('ictflow:selected-timeframe');return ['1m','5m','15m','1h','4h'].includes(tf)?tf:'1m'}catch(e){return '1m'}})(),tvLoaded=false,tvObserver=null,tvRenderedKey='';
+let tvSelectedMarket=(()=>{try{const saved=localStorage.getItem('ictflow:selected-market');return ['XAUUSD','NAS100','US30','USDJPY','EURUSD','BTCUSD'].includes(saved)?saved:'XAUUSD'}catch(e){return 'XAUUSD'}})(),tvSelectedTimeframe=(()=>{try{const tf=localStorage.getItem('ictflow:selected-timeframe');return ['1m','5m','15m','1h','4h'].includes(tf)?tf:'1m'}catch(e){return '1m'}})(),tvLoaded=false,tvObserver=null,tvRenderedKey='';
 const tvSymbolMap = {
   'XAUUSD': 'OANDA:XAUUSD',
   'NAS100': 'CAPITALCOM:US100',
+  'US30': 'CAPITALCOM:US30',
   'USDJPY': 'OANDA:USDJPY',
   'EURUSD': 'OANDA:EURUSD',
   'BTCUSD': 'BITSTAMP:BTCUSD'
