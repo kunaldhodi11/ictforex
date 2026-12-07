@@ -273,20 +273,19 @@ footer{border-color:rgba(126,153,181,.13);font-size:9px}
 @media(max-width:600px){#tradingViewChart{height:470px;min-height:390px}.tradingview-main-panel{padding:12px}}
 
 /* Performance pass: defer expensive below-fold rendering and reduce mobile paint cost */
-.dual-chart-layout{content-visibility:auto;contain-intrinsic-size:auto 560px}
+.dual-chart-layout{content-visibility:auto;contain-intrinsic-size:auto 460px;grid-template-columns:minmax(0,1fr)!important}
 #tradingview_chart{min-height:340px}
 #marketChart{contain:layout paint;min-height:280px}
 .xray,.board,.lower,.disclaimer{content-visibility:auto;contain-intrinsic-size:auto 620px}
 .xray-event-tape{overscroll-behavior:contain}
 @media(max-width:900px){
- .dual-chart-layout{grid-template-columns:1fr!important}
- #tradingview_chart{min-height:360px}
+ .dual-chart-layout{grid-template-columns:minmax(0,1fr)!important}
 }
 @media(max-width:600px){
  .top{backdrop-filter:none;-webkit-backdrop-filter:none}
  .hero,.panel,.chart-panel,.market-radar{box-shadow:none}
  #marketChart{height:280px}
- #tradingview_chart{min-height:320px}
+
  .xray-flow-track span{animation:none}
 }
 @media(prefers-reduced-motion:reduce){
@@ -357,7 +356,7 @@ footer{border-color:rgba(126,153,181,.13);font-size:9px}
 .simple-mode .lower,
 .simple-mode .alert-status,
 .simple-mode .ict-analysis-guide{display:none!important}
-.simple-mode .dual-chart-layout{display:block!important}
+.simple-mode .dual-chart-layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
 .simple-mode #ict-chart-panel{margin-bottom:14px}
 .simple-mode .board{margin-top:14px}
 .simple-mode .board .section-head .eyebrow,
@@ -447,7 +446,7 @@ body{
  background:linear-gradient(145deg,rgba(17,31,46,.97),rgba(8,17,27,.97));
 }
 .stats b{font-size:24px;letter-spacing:-.035em}
-.dual-chart-layout{gap:13px!important}
+.dual-chart-layout{gap:13px!important;grid-template-columns:minmax(0,1fr)!important}
 .chart-panel{
  min-width:0;border-radius:14px;padding:16px;
  background:linear-gradient(145deg,rgba(14,26,40,.99),rgba(8,16,26,.99));
@@ -475,7 +474,7 @@ footer{background:rgba(5,10,17,.35)}
 .simple-mode #tradingview-panel{display:block!important}
 .simple-mode .dual-chart-layout{
  display:grid!important;
- grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ grid-template-columns:minmax(0,1fr)!important;
 }
 .simple-mode .xray,
 .simple-mode .lower,
@@ -491,9 +490,9 @@ footer{background:rgba(5,10,17,.35)}
 .pro-mode .simple-overview{display:none!important}
 @media(max-width:1000px){
  .wrap{padding-inline:18px}
- .dual-chart-layout,.simple-mode .dual-chart-layout{grid-template-columns:1fr!important}
+ .dual-chart-layout,.simple-mode .dual-chart-layout{grid-template-columns:minmax(0,1fr)!important}
  #marketChart{height:380px}
- #tradingview_chart.tradingview-chart-host{height:480px;min-height:430px}
+
 }
 @media(max-width:650px){
  .wrap{padding:16px 11px 42px}
@@ -509,7 +508,7 @@ footer{background:rgba(5,10,17,.35)}
  .stats b{font-size:18px}
  .chart-panel{padding:11px}
  #marketChart{height:330px}
- #tradingview_chart.tradingview-chart-host{height:510px;min-height:470px}
+
  .simple-mode .setup{grid-template-columns:1fr}
  .simple-mode .setup .levels{grid-template-columns:repeat(2,minmax(0,1fr))}
  .board{padding:12px}

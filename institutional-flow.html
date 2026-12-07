@@ -1,10 +1,6 @@
 <!doctype html>
 <html lang="en">
 <head>
-<link rel="dns-prefetch" href="//s3.tradingview.com">
-<link rel="dns-prefetch" href="//www.tradingview.com">
-<link rel="preconnect" href="https://s3.tradingview.com" crossorigin>
-<link rel="preconnect" href="https://www.tradingview.com" crossorigin>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ICT Liquidity Terminal | Live SMC Setups | ICT Forex</title>
@@ -118,10 +114,10 @@
     box-shadow: 0 0 8px var(--neon-green);
   }
 
-  /* 3. DUAL CHART WORKSPACE */
+  /* 3. SINGLE CUSTOM CHART WORKSPACE */
   .dual-chart-layout {
     display: grid;
-    grid-template-columns: 1.15fr 0.85fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     align-items: stretch;
     margin-bottom: 16px;
@@ -134,8 +130,8 @@
   }
   .tradingview-chart-host, #marketChart { min-height: 460px; width: 100%; }
   @media(max-width: 960px) {
-    .dual-chart-layout { grid-template-columns: 1fr; }
-    .tradingview-chart-host, #marketChart { min-height: 380px; }
+    .dual-chart-layout { grid-template-columns: minmax(0, 1fr); }
+    #marketChart { min-height: 380px; }
   }
 
   /* 4. GLOWING NEON LIVE TRADE PLAN CARD */
@@ -309,7 +305,7 @@
     <article><small>CONFIRMED SETUPS</small><b id="setupCount">0</b><span>Strict 1:1.15+ RR</span></article>
   </section>
 
-  <!-- 4. PRIMARY WORKSPACE: ICT AUTO-ENTRY CHART + TRADINGVIEW -->
+  <!-- 4. PRIMARY WORKSPACE: SINGLE CUSTOM ICT AUTO-ENTRY CHART -->
   <div class="dual-chart-layout">
     <section class="chart-panel panel" id="ict-chart-panel">
       <div class="panel-head">
@@ -329,17 +325,6 @@
       <p class="chart-foot" id="chartFoot">Auto-drawing Liquidity Sweeps (BSL/SSL), Order Blocks, FVG zones, and 1:1.15+ RR Entry/SL/TP levels.</p>
     </section>
 
-    <section class="chart-panel panel" id="tradingview-panel">
-      <div class="panel-head">
-        <div>
-          <div class="eyebrow">TRADINGVIEW · BROKER VERIFICATION</div>
-          <h3 id="tvChartTitle">XAUUSD · TRADINGVIEW</h3>
-        </div>
-        <span class="tag">LIVE FEED</span>
-      </div>
-      <div id="tradingview_chart" class="tradingview-chart-host"></div>
-      <p class="chart-foot">Official TradingView reference chart for live broker candle comparison.</p>
-    </section>
   </div>
 
   <!-- 5. GLOWING NEON AUTO-SETUP BOX DIRECTLY BELOW CHART -->
@@ -513,52 +498,8 @@
 
 <script defer src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
-<script src="/assets/js/institutional-flow.js?v=20261207-laptop-perf1" defer></script>
+<script src="/assets/js/institutional-flow.js?v=20261207-single-chart1" defer></script>
 <script>
-let tvSelectedMarket=(()=>{try{const saved=localStorage.getItem('ictflow:selected-market');return ['XAUUSD','NAS100','US30','USDJPY','EURUSD','BTCUSD'].includes(saved)?saved:'XAUUSD'}catch(e){return 'XAUUSD'}})(),tvSelectedTimeframe=(()=>{try{const tf=localStorage.getItem('ictflow:selected-timeframe');return ['1m','5m','15m','1h','4h'].includes(tf)?tf:'1m'}catch(e){return '1m'}})(),tvLoaded=false,tvObserver=null,tvRenderedKey='';
-const tvSymbolMap = {
-  'XAUUSD': 'OANDA:XAUUSD',
-  'NAS100': 'CAPITALCOM:US100',
-  'US30': 'CAPITALCOM:US30',
-  'USDJPY': 'OANDA:USDJPY',
-  'EURUSD': 'OANDA:EURUSD',
-  'BTCUSD': 'BITSTAMP:BTCUSD'
-};
-function renderTradingViewChart(){
-  const host=document.getElementById('tradingview_chart');if(!host)return;
-  const market=tvSelectedMarket;
-  const symbol=tvSymbolMap[market] || 'OANDA:XAUUSD';
-  const interval=({'1m':'1','5m':'5','15m':'15','1h':'60','4h':'240'})[tvSelectedTimeframe]||'1';
-  const renderKey=symbol+'|'+interval;
-  if(tvLoaded&&tvRenderedKey===renderKey)return;
-  const title=document.getElementById('tvChartTitle');if(title)title.textContent=market+' · TRADINGVIEW';
-  const box=document.createElement('div');box.className='tradingview-widget-container';box.style.height='100%';box.style.width='100%';
-  const inner=document.createElement('div');inner.className='tradingview-widget-container__widget';inner.style.height='calc(100% - 32px)';inner.style.width='100%';box.appendChild(inner);
-  const credit=document.createElement('div');credit.className='tradingview-widget-copyright';credit.innerHTML='<a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank"><span>Track all markets on TradingView</span></a>';box.appendChild(credit);
-  const script=document.createElement('script');script.type='text/javascript';script.async=true;script.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
-  script.text=JSON.stringify({autosize:true,symbol,interval,timezone:'Asia/Kolkata',theme:'dark',style:'1',locale:'en',allow_symbol_change:false,calendar:false,hide_top_toolbar:false,hide_legend:false,hide_side_toolbar:true,save_image:false,withdateranges:true,details:false,hotlist:false,studies:[],support_host:'https://www.tradingview.com'});
-  script.onerror=()=>{
-    tvLoaded=false;tvRenderedKey='';
-    const failed=document.createElement('div');failed.style.cssText='height:100%;min-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;color:#d9b45f;background:#090b10';
-    const message=document.createElement('div');message.textContent='TradingView chart could not connect. Check your network or retry.';failed.appendChild(message);
-    const retry=document.createElement('button');retry.type='button';retry.textContent='Retry chart';retry.style.cssText='padding:9px 16px;border:1px solid #d9b45f;border-radius:8px;background:#17130b;color:#f4d58a;cursor:pointer';retry.addEventListener('click',renderTradingViewChart);failed.appendChild(retry);
-    const link=document.createElement('a');link.href='https://www.tradingview.com/chart/?symbol='+encodeURIComponent(symbol);link.target='_blank';link.rel='noopener';link.textContent='Open this market on TradingView';link.style.color='#f4d58a';failed.appendChild(link);
-    host.replaceChildren(failed);
-  };
-  host.replaceChildren(box);
-  box.appendChild(script);
-  tvLoaded=true;tvRenderedKey=renderKey;
-}
-window.loadOfficialTradingViewChart=function(market,timeframe){
-  tvSelectedMarket=market||tvSelectedMarket;tvSelectedTimeframe=timeframe||tvSelectedTimeframe;
-  const panel=document.getElementById('tradingview-panel');if(!panel)return;
-  if(tvLoaded){renderTradingViewChart();return}
-  if('IntersectionObserver'in window){
-    if(!tvObserver){tvObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){tvObserver.disconnect();tvObserver=null;renderTradingViewChart()}},{rootMargin:'100px 0px'});tvObserver.observe(panel)}
-  }else{renderTradingViewChart()}
-};
-window.loadOfficialTradingViewChart(tvSelectedMarket);
-
 // Auto-Sync Bridge: Connects existing setup list output to the Neon Trade Ticket Card
 document.addEventListener('DOMContentLoaded', () => {
   const syncTicket = () => {
@@ -580,5 +521,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (setupContainer) observer.observe(setupContainer, { childList: true, subtree: true });
 });
 </script>
+
 </body>
 </html>
