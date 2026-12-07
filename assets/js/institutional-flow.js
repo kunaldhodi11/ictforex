@@ -86,7 +86,14 @@ async function connectLive(symbol){
  }
  if(state.subscribedSymbol===symbol&&state.hub.state===signalR.HubConnectionState.Connected)return;
  if(state.hub.state!==signalR.HubConnectionState.Connected)await state.hub.start();
- if(state.subscribedSymbol!==symbol){await state.hub.invoke('Subscribe',[symbol]);state.subscribedSymbol=symbol}
+ if(state.subscribedSymbol&&state.subscribedSymbol!==symbol){
+  await state.hub.invoke('Unsubscribe',[state.subscribedSymbol]);
+  state.subscribedSymbol=null;
+ }
+ if(state.subscribedSymbol!==symbol){
+  await state.hub.invoke('Subscribe',[symbol]);
+  state.subscribedSymbol=symbol;
+ }
  $('feedState').textContent='REST SNAPSHOT';
 }
 function epochMs(value){
@@ -113,7 +120,10 @@ async function resolveSymbol(market){
  // Probe fallback symbols concurrently so one unavailable alias cannot add
  // another 10-second wait to the connection sequence.
  const probes=await Promise.allSettled(candidates[market].map(async sym=>{
-  await get(API+'/'+encodeURIComponent(sym),7000);
+  const quote=await get(API+'/'+encodeURIComponent(sym),7000);
+  if(!quote||String(quote.symbol||'').toUpperCase()!==sym||num(quote.mid)===null){
+   throw Error('Provider returned an invalid quote for '+sym+'.');
+  }
   return sym;
  }));
  const match=probes.find(result=>result.status==='fulfilled');
