@@ -3,8 +3,8 @@
 ## What it does
 
 - GitHub Actions runs the collector every five minutes on GitHub-hosted infrastructure. Your laptop, browser, and Flow Terminal page do not need to stay open.
-- The collector requests the provider's 1-minute OHLC history for XAUUSD, NAS100, US30, USDJPY, EURUSD, and BTCUSD.
-- It stores completed 1-minute candles in the existing Firebase project `ict-forex`, under `marketCandles/{MARKET}/bars/{UNIX_SECONDS}`.
+- The collector requests 1-minute OHLC history for XAUUSD, NAS100, US30, USDJPY, EURUSD, and BTCUSD, then builds closed 5m/15m/1h/4h candles from those 1m bars.
+- It stores completed 1-minute candles in the existing Firebase project `ict-forex`, under `marketCandles/{MARKET}/bars_{1m|5m|15m|1h|4h}/{UNIX_SECONDS}`.
 - The first successful run stores only the latest completed candle, so it starts recording from activation time rather than importing an old archive. Later runs catch up from the last stored timestamp, using the provider's most recent 300 1-minute bars.
 - The terminal reads historical candles directly from Firestore in read-only mode; live quotes and the ICT scanner remain on their existing provider flow.
 
@@ -17,7 +17,7 @@
 
 ## Firestore security rules
 
-The rule added for `marketCandles/{market}/bars/{barId}` permits public reads of market candle data and denies all browser writes. The collector uses its server service account; Admin SDK writes do not depend on public client rules.
+The rule added for the `bars_1m`, `bars_5m`, `bars_15m`, `bars_1h`, and `bars_4h` subcollections permits public reads of market candle data and denies all browser writes. The collector uses its server service account; Admin SDK writes do not depend on public client rules.
 
 ## Free-tier and reliability notes
 
