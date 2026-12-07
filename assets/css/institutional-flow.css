@@ -857,3 +857,28 @@ body{
 @media(max-width:420px){
   #marketChart{height:320px!important;min-height:320px!important}
 }
+
+
+/* Laptop / desktop viewport fit: wider workspace and chart height adapts to screen. */
+@media (min-width:1001px){
+  .wrap{
+    width:100%;
+    max-width:1920px!important;
+    padding-left:clamp(18px,2vw,36px)!important;
+    padding-right:clamp(18px,2vw,36px)!important;
+  }
+  .dual-chart-layout{
+    width:100%!important;
+    max-width:none!important;
+  }
+  #ict-chart-panel{
+    width:100%!important;
+    max-width:none!important;
+  }
+  #marketChart{
+    width:100%!important;
+    height:clamp(520px,calc(100vh - 270px),760px)!important;
+    min-height:520px!important;
+    max-height:760px;
+  }
+}
