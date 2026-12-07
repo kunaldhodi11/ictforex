@@ -1,10 +1,6 @@
 <!doctype html>
 <html lang="en">
 <head>
-<link rel="dns-prefetch" href="//s3.tradingview.com">
-<link rel="dns-prefetch" href="//www.tradingview.com">
-<link rel="preconnect" href="https://s3.tradingview.com" crossorigin>
-<link rel="preconnect" href="https://www.tradingview.com" crossorigin>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ICT Liquidity Terminal | Live SMC Setups | ICT Forex</title>
@@ -118,10 +114,10 @@
     box-shadow: 0 0 8px var(--neon-green);
   }
 
-  /* 3. DUAL CHART WORKSPACE */
+  /* 3. SINGLE CUSTOM CHART WORKSPACE */
   .dual-chart-layout {
     display: grid;
-    grid-template-columns: 1.15fr 0.85fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
     align-items: stretch;
     margin-bottom: 16px;
@@ -134,8 +130,8 @@
   }
   .tradingview-chart-host, #marketChart { min-height: 460px; width: 100%; }
   @media(max-width: 960px) {
-    .dual-chart-layout { grid-template-columns: 1fr; }
-    .tradingview-chart-host, #marketChart { min-height: 380px; }
+    .dual-chart-layout { grid-template-columns: minmax(0, 1fr); }
+    #marketChart { min-height: 380px; }
   }
 
   /* 4. GLOWING NEON LIVE TRADE PLAN CARD */
@@ -309,7 +305,7 @@
     <article><small>CONFIRMED SETUPS</small><b id="setupCount">0</b><span>Strict 1:1.15+ RR</span></article>
   </section>
 
-  <!-- 4. PRIMARY WORKSPACE: ICT AUTO-ENTRY CHART + TRADINGVIEW -->
+  <!-- 4. PRIMARY WORKSPACE: SINGLE CUSTOM ICT AUTO-ENTRY CHART -->
   <div class="dual-chart-layout">
     <section class="chart-panel panel" id="ict-chart-panel">
       <div class="panel-head">
@@ -329,17 +325,6 @@
       <p class="chart-foot" id="chartFoot">Auto-drawing Liquidity Sweeps (BSL/SSL), Order Blocks, FVG zones, and 1:1.15+ RR Entry/SL/TP levels.</p>
     </section>
 
-    <section class="chart-panel panel" id="tradingview-panel">
-      <div class="panel-head">
-        <div>
-          <div class="eyebrow">TRADINGVIEW · BROKER VERIFICATION</div>
-          <h3 id="tvChartTitle">XAUUSD · TRADINGVIEW</h3>
-        </div>
-        <span class="tag">LIVE FEED</span>
-      </div>
-      <div id="tradingview_chart" class="tradingview-chart-host"></div>
-      <p class="chart-foot">Official TradingView reference chart for live broker candle comparison.</p>
-    </section>
   </div>
 
   <!-- 5. GLOWING NEON AUTO-SETUP BOX DIRECTLY BELOW CHART -->
@@ -513,7 +498,7 @@
 
 <script defer src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
-<script src="/assets/js/institutional-flow.js?v=20261207-laptop-perf1" defer></script>
+<script src="/assets/js/institutional-flow.js?v=20261207-single-chart1" defer></script>
 <script>
 let tvSelectedMarket=(()=>{try{const saved=localStorage.getItem('ictflow:selected-market');return ['XAUUSD','NAS100','US30','USDJPY','EURUSD','BTCUSD'].includes(saved)?saved:'XAUUSD'}catch(e){return 'XAUUSD'}})(),tvSelectedTimeframe=(()=>{try{const tf=localStorage.getItem('ictflow:selected-timeframe');return ['1m','5m','15m','1h','4h'].includes(tf)?tf:'1m'}catch(e){return '1m'}})(),tvLoaded=false,tvObserver=null,tvRenderedKey='';
 const tvSymbolMap = {
