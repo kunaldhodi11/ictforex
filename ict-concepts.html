@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ICT Concepts Guide | ICT Forex Flow Terminal</title>
+<meta name="description" content="Understand the ICT concepts used in the ICT Forex Flow Terminal: market structure, liquidity, sweeps, displacement, order blocks, fair value gaps and multi-timeframe confirmation.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://ictforex.in/ict-concepts.html">
+<meta name="theme-color" content="#060a12">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#060a12;--panel:#0b111e;--line:rgba(217,180,95,.2);--gold:#d9b45f;--muted:#94a3b8;--text:#f8fafc;--green:#00d68f;--red:#ff5368;--blue:#60a5fa}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,rgba(217,180,95,.13),transparent 42%),var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:15px clamp(16px,4vw,42px);background:rgba(6,10,18,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{font-weight:900;letter-spacing:.3px;color:#fff;text-decoration:none}.brand span{color:var(--gold)}nav{display:flex;gap:20px;flex-wrap:wrap}nav a{color:var(--muted);text-decoration:none;font-size:13px;font-weight:700}nav a:hover,nav a.active{color:var(--gold)}
+main{width:min(1100px,calc(100% - 32px));margin:38px auto 70px}.hero{text-align:center;padding:34px 18px 30px}.eyebrow{color:var(--gold);font:800 11px 'JetBrains Mono',monospace;letter-spacing:2px}.hero h1{font-size:clamp(30px,5vw,48px);margin:13px 0;background:linear-gradient(100deg,#fff 25%,#f4d78d 65%,#b58b3d);color:transparent;background-clip:text}.hero p{max-width:720px;margin:auto;color:#aab6c8;line-height:1.7;font-size:14px}
+.notice{margin:14px 0 24px;padding:15px 17px;border:1px solid rgba(217,180,95,.27);border-radius:13px;background:rgba(217,180,95,.07);color:#d8dce5;font-size:13px;line-height:1.65}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{background:linear-gradient(145deg,rgba(17,27,44,.96),rgba(8,14,25,.98));border:1px solid rgba(148,163,184,.15);border-radius:16px;padding:21px;box-shadow:0 12px 35px rgba(0,0,0,.2)}.card h2{font-size:17px;margin:0 0 9px;color:#f8e3ad}.card p{margin:0;color:#b2bdcc;font-size:13px;line-height:1.7}.tag{display:inline-block;margin-bottom:12px;color:var(--gold);font:700 10px 'JetBrains Mono',monospace;letter-spacing:1px}
+.workflow{margin-top:24px;padding:23px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,rgba(217,180,95,.08),rgba(11,17,30,.95))}.workflow h2{margin:0 0 16px;font-size:20px}.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.step{padding:13px;background:rgba(5,10,18,.75);border:1px solid rgba(217,180,95,.16);border-radius:12px}.step b{display:block;color:var(--gold);font:800 11px 'JetBrains Mono',monospace;margin-bottom:7px}.step span{font-size:12px;line-height:1.5;color:#cbd5e1}
+footer{margin-top:28px;text-align:center;color:#7f8da1;font-size:11px;line-height:1.7}.back{display:inline-block;margin-top:18px;padding:11px 17px;border:1px solid rgba(217,180,95,.45);border-radius:10px;color:#f4d78d;text-decoration:none;font-weight:800;font-size:12px}
+@media(max-width:760px){header{align-items:flex-start;flex-direction:column}nav{gap:13px}.grid{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.hero{padding-top:20px}.card{padding:18px}}
+</style>
+<!-- Google Analytics 4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LB0VLQSH2E"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-LB0VLQSH2E');</script>
+</head>
+<body>
+<header>
+<a class="brand" href="/"><span>ICT</span> FOREX <small style="color:#d9b45f;font-size:11px">/ FLOW TERMINAL</small></a>
+<nav aria-label="Main navigation">
+<a href="/">Home</a><a href="/institutional-flow.html">Live Terminal</a><a href="/economic-intelligence.html">Economic News</a><a class="active" href="/ict-concepts.html">ICT Concepts</a><a href="/trading-books.html">Trading Books</a>
+</nav>
+</header>
+<main>
+<section class="hero">
+<div class="eyebrow">FLOW TERMINAL · LEARNING REFERENCE</div>
+<h1>ICT Concepts</h1>
+<p>Understand the market-structure and liquidity concepts referenced by the Flow Terminal. These explanations help you read the chart; they do not guarantee a trade or predict the next price move.</p>
+</section>
+<div class="notice"><strong style="color:#f4d78d">How to use this guide:</strong> The terminal may mark a concept on the chart even when no complete trade setup exists. Entry, stop-loss and target levels should appear only after the required confirmations pass. A marked zone by itself is not a trade signal.</div>
+<section class="grid" aria-label="ICT concept explanations">
+<article class="card"><span class="tag">01 · STRUCTURE</span><h2>Market Structure · BOS & CHoCH</h2><p>Market structure tracks swing highs and swing lows. A Break of Structure (BOS) is a break in the direction of the prevailing structure. A Change of Character (CHoCH) is an early warning that the previous structure may be shifting. A candle close and surrounding context matter; a wick alone can be misleading.</p></article>
+<article class="card"><span class="tag">02 · LIQUIDITY</span><h2>Buy-Side & Sell-Side Liquidity</h2><p>Buy-side liquidity (BSL) commonly rests above visible swing highs or equal highs. Sell-side liquidity (SSL) commonly rests below swing lows or equal lows. These are areas where stop orders may cluster, not guaranteed turning points.</p></article>
+<article class="card"><span class="tag">03 · LIQUIDITY EVENT</span><h2>Liquidity Sweep / Raid</h2><p>A sweep occurs when price trades beyond a visible liquidity level and then rejects or reclaims it. The reclaim, candle close and subsequent price response help distinguish a meaningful raid from a simple breakout. A sweep alone is not enough to confirm an entry.</p></article>
+<article class="card"><span class="tag">04 · MOMENTUM</span><h2>Displacement</h2><p>Displacement is a decisive price move showing strong directional intent, often visible through larger real bodies and a break of nearby structure. Weak or overlapping candles generally provide less convincing evidence of institutional momentum.</p></article>
+<article class="card"><span class="tag">05 · PRICE IMBALANCE</span><h2>Fair Value Gap (FVG)</h2><p>An FVG is a three-candle price imbalance where the first and third candles' ranges do not fully overlap. Price may revisit the gap, but every gap does not fill and not every fill creates a valid setup. Direction, location and confirmation matter.</p></article>
+<article class="card"><span class="tag">06 · SUPPLY / DEMAND ZONE</span><h2>Order Block (OB)</h2><p>An order block is commonly identified as the last opposing candle or compact candle area before a strong displacement that breaks structure. The zone is more relevant when it aligns with liquidity, higher-timeframe context and a clear reaction. Not every opposite candle is a valid OB.</p></article>
+<article class="card"><span class="tag">07 · RANGE LOCATION</span><h2>Premium & Discount</h2><p>Within a defined dealing range, the upper half is commonly called premium and the lower half discount, using the range midpoint (equilibrium). Traders use this as location context, not as a standalone buy or sell rule. The chosen swing range must be meaningful.</p></article>
+<article class="card"><span class="tag">08 · SESSION CONTEXT</span><h2>Trading Sessions & Kill Zones</h2><p>London and New York session windows can bring changes in volatility and liquidity. Session timing is context only: spreads, news, daylight-saving changes and the instrument's trading hours can alter conditions. Avoid assuming a setup must occur at a particular time.</p></article>
+</section>
+<section class="workflow">
+<h2>How the Flow Terminal's ICT workflow is intended to read</h2>
+<div class="steps">
+<div class="step"><b>4H / 1H</b><span>Establish higher-timeframe directional context.</span></div>
+<div class="step"><b>15M</b><span>Map relevant liquidity and an FVG or Order Block area.</span></div>
+<div class="step"><b>5M</b><span>Look for a liquidity sweep, displacement and structure shift.</span></div>
+<div class="step"><b>1M</b><span>Refine a possible entry at a suitable retracement zone.</span></div>
+<div class="step"><b>RISK CHECK</b><span>Place invalidation beyond the sweep and require a reasonable reward-to-risk profile.</span></div>
+</div>
+</section>
+<div class="notice"><strong style="color:#f4d78d">Risk reminder:</strong> This is educational market analysis, not financial advice. Signals can fail, data feeds can be delayed, and losses are possible. Always verify price data and manage risk independently.</div>
+<footer>ICT Forex Flow Terminal · Educational reference<br><a class="back" href="/institutional-flow.html">← Back to Live Flow Terminal</a></footer>
+</main>
+</body>
+</html>
