@@ -658,7 +658,9 @@ function render(data){
  const quoteStale=tickIsStale(data.tick),marketClosed=data.tick.marketState==='closed';$('price').textContent=fmt(data.tick.mid);$('change').textContent=(quoteStale||marketClosed||data.tick.dayDiffPercent==null)?'—':(data.tick.dayDiffPercent>0?'+':'')+data.tick.dayDiffPercent.toFixed(2)+'%';$('change').style.color=(data.tick.dayDiffPercent||0)>=0?'var(--green)':'var(--red)';
  $('marketStatus').textContent=data.tick.marketState||'Unknown';$('quoteAge').textContent=age(data.tick.timestamp);$('symbolLabel').textContent=data.symbol;$('setupCount').textContent=data.analysis.results.length;$('structureTf').textContent='MTF';
  $('feedState').textContent=data.tick.marketState==='closed'?'MARKET CLOSED · LAST QUOTE':(tickIsStale(data.tick)?'STALE':'REST SNAPSHOT');$('updated').textContent='Updated '+new Date().toLocaleTimeString();
- const selectedTfBars=data.mtfBars&&data.mtfBars[state.tf];const selectedTfCount=selectedTfBars?selectedTfBars.filter(x=>!x.isOpen).length:data.analysis.bars.length;$('feedNote').textContent='Resolved provider symbol: '+data.symbol+'. '+selectedTfCount+' completed '+state.tf+' candles displayed; 1M is the execution-signal timeframe. Provider history is a rolling window, not a full archive.';
+ const selectedTfBars=data.mtfBars&&data.mtfBars[state.tf];const selectedTfCount=selectedTfBars?selectedTfBars.filter(x=>!x.isOpen).length:data.analysis.bars.length;
+ const mtfSummary=['5m','15m','1h','4h'].map(tf=>{const m=data.mtfStatus&&data.mtfStatus[tf];return tf.toUpperCase()+' '+(m&&m.ok?m.completed+' bars':'UNAVAILABLE'+(m&&m.reason?' ('+m.reason+')':''))}).join(' · ');
+ $('feedNote').textContent='Provider: '+data.symbol+' · Quote '+age(data.tick.timestamp)+' · '+selectedTfCount+' completed '+state.tf+' candles · MTF: '+mtfSummary+'. No setup is published when required timeframe data is unavailable.';
  const chartBars=data.mtfBars&&data.mtfBars[state.tf]&&data.mtfBars[state.tf].length?data.mtfBars[state.tf]:data.analysis.bars;drawChart(chartBars,state.tf==='1m'?data.analysis.results:[]);renderXray((data.mtfBars&&data.mtfBars['15m']&&data.mtfBars['15m'].length?analyze(data.mtfBars['15m']).bars:data.analysis.bars),data.mtf,data.analysis.results);notifyNewSetups(data.analysis.results);
  const bullList=$('bullishList'),bearList=$('bearishList');bullList.innerHTML='';bearList.innerHTML='';
  const bulls=data.analysis.results.filter(r=>r.side==='bullish'),bears=data.analysis.results.filter(r=>r.side==='bearish');
@@ -670,18 +672,30 @@ function render(data){
 async function scanMarket(market){
  const symbol=await resolveSymbol(market),intervals=['1m','5m','15m','1h','4h'];
  const candleLimits={'1m':300,'5m':288,'15m':192,'1h':168,'4h':180};
- const responses=await Promise.all([get(API+'/'+encodeURIComponent(symbol)),...intervals.map(tf=>get(API+'/'+encodeURIComponent(symbol)+'/ohlc?interval='+tf+'&limit='+candleLimits[tf]).catch(err=>tf==='4h'?{bars:[]}:Promise.reject(err)))]);
- const tick=responses[0],mtf={};let selectedBars=[];
+ const responses=await Promise.all([get(API+'/'+encodeURIComponent(symbol)),...intervals.map(tf=>get(API+'/'+encodeURIComponent(symbol)+'/ohlc?interval='+tf+'&limit='+candleLimits[tf]).catch(err=>({_error:err.message,bars:[]})))]);
+ const tick=responses[0],mtf={},mtfStatus={};let selectedBars=[];
  const mtfBars={};
- intervals.forEach((tf,i)=>{const bars=responses[i+1].bars||responses[i+1].data||responses[i+1].candles||[];mtfBars[tf]=bars;if(tf==='1m')selectedBars=bars;try{const a=analyze(bars),x=getMarketXray(a.bars);mtf[tf]={bias:a.bias,structure:x.structure,bars:a.bars.length,xray:x,setups:a.results}}catch(e){mtf[tf]={bias:'Unavailable',structure:'Unavailable',bars:0,xray:null,setups:[]}}});
- if(!selectedBars.length)throw Error('Selected timeframe candles are unavailable for '+market+'.');
+ if(!tick||String(tick.symbol||'').toUpperCase()!==symbol||num(tick.mid)===null)throw Error('Provider returned an invalid '+market+' quote for '+symbol+'.');
+ intervals.forEach((tf,i)=>{
+  const response=responses[i+1],bars=response.bars||response.data||response.candles||[];
+  mtfBars[tf]=bars;if(tf==='1m')selectedBars=bars;
+  try{
+   const a=analyze(bars),x=getMarketXray(a.bars);
+   mtf[tf]={bias:a.bias,structure:x.structure,bars:a.bars.length,xray:x,setups:a.results};
+   mtfStatus[tf]={ok:true,completed:a.bars.length};
+  }catch(e){
+   mtf[tf]={bias:'Unavailable',structure:'Unavailable',bars:0,xray:null,setups:[]};
+   mtfStatus[tf]={ok:false,completed:0,reason:response._error||e.message};
+  }
+ });
+ if(!selectedBars.length)throw Error('Selected timeframe candles are unavailable for '+market+'. '+(mtfStatus['1m']&&mtfStatus['1m'].reason||''));
  const analysis=attachMtfLiquidityTargets(applyMtfEntryGate(analyze(selectedBars),mtf),mtfBars);
  // Never publish actionable setups from an old quote or a closed session.
  if(tickIsStale(tick)||tick.marketState==='closed'){
   analysis.results=[];
   analysis.bias=tick.marketState==='closed'?'Market closed':'Unavailable';
  }
- return {market,symbol,tick,analysis,mtf,mtfBars,scannedAt:new Date().toISOString()};
+ return {market,symbol,tick,analysis,mtf,mtfBars,mtfStatus,scannedAt:new Date().toISOString()};
 }
 function renderRadar(result){
  const p=result.market==='XAUUSD'?'radarXau':'radarNas',set=(suffix,value)=>{const el=$(p+suffix);if(el)el.textContent=value};
