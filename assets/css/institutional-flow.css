@@ -518,3 +518,32 @@ footer{background:rgba(5,10,17,.35)}
  .market,.refresh,.setup,.radar-card,.chart-panel{transition:border-color .18s ease,background-color .18s ease,transform .18s ease}
  .market:hover,.refresh:hover{border-color:rgba(216,182,108,.48)}
 }
+
+
+/* Mobile header repair: keep the brand fixed and make navigation independently scrollable. */
+@media(max-width:650px){
+ .top{
+  height:auto;
+  min-height:56px;
+  gap:12px;
+  padding:8px 12px;
+  align-items:center;
+  overflow:hidden;
+ }
+ .top .brand{flex:0 0 auto;white-space:nowrap}
+ .top nav{
+  flex:1 1 auto;
+  min-width:0;
+  display:flex;
+  justify-content:flex-start;
+  gap:14px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  white-space:nowrap;
+  padding:5px 1px;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+ }
+ .top nav::-webkit-scrollbar{display:none}
+ .top nav a{flex:0 0 auto;white-space:nowrap}
+}
