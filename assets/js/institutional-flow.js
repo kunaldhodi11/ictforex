@@ -671,7 +671,8 @@ function render(data){
  const rows=[['Short-term bias',data.analysis.bias],['5m structure',data.mtf&&data.mtf['5m']?data.mtf['5m'].structure:'Unavailable'],['15m structure',data.mtf&&data.mtf['15m']?data.mtf['15m'].structure:'Unavailable'],['1h structure',data.mtf&&data.mtf['1h']?data.mtf['1h'].structure:'Unavailable'],['Recent range high',fmt(data.analysis.hi)],['Recent range low',fmt(data.analysis.lo)],['Completed candles',data.analysis.bars.length],['Detected patterns',data.analysis.results.length]];$('confluence').innerHTML='';rows.forEach(([k,v])=>{const d=document.createElement('div');d.className='con-row';const a=document.createElement('span'),b=document.createElement('span');a.textContent=k;b.textContent=v;d.append(a,b);$('confluence').appendChild(d)});
 }
 async function scanMarket(market){
- const symbol=await resolveSymbol(market),intervals=['1m','5m','15m','1h','4h'];
+  const selectedTf=state.tf;
+  const symbol=await resolveSymbol(market),intervals=['1m','5m','15m','1h','4h'];
  const candleLimits={'1m':300,'5m':288,'15m':192,'1h':168,'4h':180};
  const responses=await Promise.all([get(API+'/'+encodeURIComponent(symbol)),...intervals.map(tf=>get(API+'/'+encodeURIComponent(symbol)+'/ohlc?interval='+tf+'&limit='+candleLimits[tf]).catch(err=>({_error:err.message,bars:[]})))]);
  const tick=responses[0],mtf={},mtfStatus={};let selectedBars=[];
@@ -679,7 +680,7 @@ async function scanMarket(market){
  if(!tick||String(tick.symbol||'').toUpperCase()!==symbol||num(tick.mid)===null)throw Error('Provider returned an invalid '+market+' quote for '+symbol+'.');
  intervals.forEach((tf,i)=>{
   const response=responses[i+1],bars=response.bars||response.data||response.candles||[];
-  mtfBars[tf]=bars;if(tf==='1m')selectedBars=bars;
+  mtfBars[tf]=bars;if(tf===selectedTf)selectedBars=bars;
   try{
    const a=analyze(bars),x=getMarketXray(a.bars);
    mtf[tf]={bias:a.bias,structure:x.structure,bars:a.bars.length,xray:x,setups:a.results};
@@ -689,7 +690,7 @@ async function scanMarket(market){
    mtfStatus[tf]={ok:false,completed:0,reason:response._error||e.message};
   }
  });
- if(!selectedBars.length)throw Error('Selected timeframe candles are unavailable for '+market+'. '+(mtfStatus['1m']&&mtfStatus['1m'].reason||''));
+ if(!selectedBars.length)throw Error('Selected '+selectedTf.toUpperCase()+' timeframe candles are unavailable for '+market+'. '+(mtfStatus[selectedTf]&&mtfStatus[selectedTf].reason||''));
  const analysis=attachMtfLiquidityTargets(applyMtfEntryGate(analyze(selectedBars),mtf),mtfBars);
  // Never publish actionable setups from an old quote or a closed session.
  if(tickIsStale(tick)||tick.marketState==='closed'){
@@ -711,8 +712,8 @@ function renderRadarError(market,error){
 }
 async function scan(selectedOnly=false){
  if(state.scanning){state.scanRequested=true;return}state.scanning=true;
- const scanMarketSelection=state.market;
- const markets=selectedOnly?[scanMarketSelection]:['XAUUSD','NAS100'];
+ const scanMarketSelection=state.market,scanTimeframeSelection=state.tf;
+  const markets=selectedOnly?[scanMarketSelection]:['XAUUSD','NAS100'];
  // Keep the initial/manual radar scan comprehensive, but let the recurring
  // refresh focus on the selected instrument to reduce background CPU/network load.
  $('feedState').textContent=selectedOnly?'REFRESHING '+scanMarketSelection:'SCANNING BOTH MARKETS';$('radarStatus').textContent='SCANNING';const retryButton=$('refresh');if(retryButton)retryButton.textContent='Scanning…';
@@ -722,7 +723,7 @@ async function scan(selectedOnly=false){
   let selected=null,success=0;
   results.forEach((result,i)=>{const market=markets[i];if(result.status==='fulfilled'){success++;renderRadar(result.value);if(market===scanMarketSelection)selected=result.value}else renderRadarError(market,result.reason)});
   $('radarStatus').textContent=success===markets.length?(markets.length===2?'BOTH MARKETS SCANNED':'SELECTED MARKET UPDATED'):success>0?'PARTIAL DATA':'DATA UNAVAILABLE';
-  if(scanMarketSelection!==state.market){state.scanRequested=true;return}
+  if(scanMarketSelection!==state.market||scanTimeframeSelection!==state.tf){state.scanRequested=true;return}
   if(!selected)throw Error(state.market+' scan unavailable. See Market Radar for each market status.');
   state.symbol=selected.symbol;
   const retryButton=$('refresh');if(retryButton)retryButton.textContent='↻ Refresh scan';
