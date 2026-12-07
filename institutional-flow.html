@@ -218,6 +218,29 @@
     line-height: 1.4;
   }
   .guide-pill b { display: block; font-size: 11px; margin-bottom: 2px; }
+
+@media(max-width:700px){
+ .top-nav-wrap{padding:11px 12px!important;gap:10px;align-items:flex-start;flex-direction:column}
+ .top-nav-wrap .brand{font-size:16px!important;white-space:nowrap}
+ .top-nav-wrap nav{display:flex;width:100%;max-width:100%;gap:16px!important;flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;white-space:nowrap;padding:3px 1px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+ .top-nav-wrap nav a{flex:0 0 auto;font-size:12px!important}
+ .terminal-bar{padding:10px!important;gap:10px!important}
+ .market-pills{width:100%;display:flex;flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;padding:2px 1px 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+ .market-pills .market{flex:0 0 auto;white-space:nowrap;padding:8px 12px!important}
+ .controls{width:100%;gap:8px!important;flex-wrap:wrap}
+ .controls label{font-size:11px!important}
+ .controls select{max-width:145px}
+ .livebox{margin-left:0}
+ .dual-chart-layout{min-width:0}
+ .chart-panel,.panel,.trade-ticket-card{min-width:0;max-width:100%}
+}
+@media(max-width:420px){
+ .top-nav-wrap .brand{font-size:14px!important}
+ .top-nav-wrap .brand i{font-size:10px!important}
+ .market-pills .market{font-size:11px!important;padding:7px 10px!important}
+ .terminal-bar{border-radius:11px!important}
+}
+
 </style>
 <!-- Google Analytics 4 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-LB0VLQSH2E"></script>
