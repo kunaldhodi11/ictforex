@@ -59,8 +59,10 @@ try {
         orderBy("time", "desc"),
         limit(Math.min(10000, Math.max(100, Number(pageSize) || 1000)))
       );
-      let snapshot = await getDocs(q);
-      if (snapshot.empty && interval !== "1m") {
+      let snapshot;
+      try { snapshot = await getDocs(q); }
+      catch (error) { if (interval === "1m") throw error; snapshot = null; }
+      if ((!snapshot || snapshot.empty) && interval !== "1m") {
         const minuteParent = collection(db, "marketCandles", market, "bars_1m");
         const minuteQuery = query(minuteParent, where("time", "<", Number(before)), orderBy("time", "desc"), limit(Math.min(10000, Math.max(1000, Number(pageSize) * (TIMEFRAME_SECONDS[interval] / 60)))));
         snapshot = await getDocs(minuteQuery);
@@ -84,8 +86,10 @@ try {
       }
       const parent = collection(db, "marketCandles", market, "bars_" + interval);
       const q = query(parent, orderBy("time", "desc"), limit(Math.min(10000, Math.max(100, Number(pageSize) || 1000))));
-      let snapshot = await getDocs(q);
-      if (snapshot.empty && interval !== "1m") {
+      let snapshot;
+      try { snapshot = await getDocs(q); }
+      catch (error) { if (interval === "1m") throw error; snapshot = null; }
+      if ((!snapshot || snapshot.empty) && interval !== "1m") {
         const minuteParent = collection(db, "marketCandles", market, "bars_1m");
         const rawLimit = Math.min(10000, Math.max(1000, Number(pageSize) * (TIMEFRAME_SECONDS[interval] / 60)));
         const minuteQuery = query(minuteParent, orderBy("time", "desc"), limit(rawLimit));
