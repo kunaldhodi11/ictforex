@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 function updateChartClock(){const el=$('chartClock');if(!el)return;el.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date())+' IST';}
 function timeframeSeconds(tf){return ({'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400})[tf]||60}
 function istTime(seconds){return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(seconds*1000))}
-function updateCandleTimer(){const el=$('candleTimer');const now=Math.floor(Date.now()/1000),duration=60,left=duration-(now%duration);if(el){el.textContent='1M '+String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');el.title='Time remaining for the current 1-minute candle to close'}if(state.liveCandle)refreshLiveCandleMarker();}
+function updateCandleTimer(){const el=$('candleTimer');if(el){el.textContent='';el.title='1-minute countdown is displayed beside the live candle'}if(state.liveCandle)refreshLiveCandleMarker();}
 const savedMarket=(()=>{try{return localStorage.getItem('ictflow:selected-market')}catch(e){return null}})();
 const savedTimeframe=(()=>{try{const tf=localStorage.getItem('ictflow:selected-timeframe');return ['1m','5m','15m','1h','4h'].includes(tf)?tf:'1m'}catch(e){return '1m'}})();
 const state={market:['XAUUSD','NAS100','US30','USDJPY','EURUSD','BTCUSD'].includes(savedMarket)?savedMarket:'XAUUSD',tf:savedTimeframe,symbol:null,scan:[],timer:null,chart:null,candleSeries:null,lines:[],lineMap:new Map(),hub:null,subscribedSymbol:null,candleSubscriptions:[],liveCandle:null,chartHasData:false,chartLastTime:null,pendingLiveCandle:null,liveFrame:null,lastPriceLine:null,lastTickAt:0,alertsEnabled:false,alerted:new Set(),overlay:null,chartZones:[],liveMarkerTime:null,liveMarkerText:'',overlayNodes:new Map(),overlayFrame:null,overlayTimer:null,scanning:false,scanRequested:false,xray:null,lastLivePrice:null,lastTickDirection:'WAITING',lastFlowAt:0,flowEvents:[],tickUiFrame:null,pendingTickUi:null,chartReadyForTicks:false,chartData:[],historyLoading:false,historyReachedStart:false,historyRequestKey:null,restPollBusy:false,lastRestQuoteKey:null};
@@ -115,8 +115,8 @@ function refreshLiveCandleMarker(){
  if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>width-58||y<0||y>height){
   state.liveTimeNode.style.display='none';return;
  }
- const closeTime=(Math.floor(Date.now()/60000)+1)*60;
- const label='CLOSE '+istTime(closeTime)+' IST';
+ const now=Math.floor(Date.now()/1000),left=60-(now%60);
+ const label=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
  if(state.liveTimeNode.textContent!==label)state.liveTimeNode.textContent=label;
  const left=Math.min(width-126,Math.max(4,x+10));
  const top=Math.min(height-24,Math.max(4,y-13));
