@@ -15,7 +15,7 @@ const MARKETS = {
   BTCUSD: ["BTCUSD"]
 };
 const TIMEFRAMES = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400 };
-const HISTORY_LIMIT = 300;
+const HISTORY_LIMIT = 1000;
 const FETCH_TIMEOUT_MS = 10000;
 
 function log(message, data) {
@@ -121,16 +121,22 @@ async function getRecorderStartTime(db) {
   });
 }
 
-async function writeNewBars(db, market, symbol, timeframe, bars, startedAt) {
+async function writeNewBars(db, market, symbol, timeframe, bars) {
   const seconds = TIMEFRAMES[timeframe];
   const collection = db.collection("marketCandles").doc(market).collection("bars_" + timeframe);
-  const latestSnapshot = await collection.orderBy("time", "desc").limit(1).get();
+  const [latestSnapshot, earliestSnapshot] = await Promise.all([
+    collection.orderBy("time", "desc").limit(1).get(),
+    collection.orderBy("time", "asc").limit(1).get()
+  ]);
   const latestStoredTime = latestSnapshot.empty ? null : Number(latestSnapshot.docs[0].get("time"));
+  const earliestStoredTime = earliestSnapshot.empty ? null : Number(earliestSnapshot.docs[0].get("time"));
 
-  // Never seed pre-activation archive data. A timeframe candle is eligible only if it closes after start.
+  // Seed provider history older than the archive, then append new candles.
+  // Existing interior history remains untouched; document IDs make writes idempotent.
   const fresh = bars.filter((bar) =>
-    bar.time + seconds > startedAt &&
-    (latestStoredTime === null || bar.time > latestStoredTime) &&
+    (latestStoredTime === null ||
+      bar.time > latestStoredTime ||
+      (earliestStoredTime !== null && bar.time < earliestStoredTime)) &&
     (seconds === 60 || bar.lastMinute === undefined || bar.lastMinute + 60 >= bar.time + seconds)
   );
   if (!fresh.length) return 0;
@@ -170,7 +176,7 @@ async function recordMarket(db, market, aliases, activeNames, startedAt) {
       .filter(Boolean)
       .sort((a, b) => a.time - b.time);
     if (!bars.length) return 0;
-    return writeNewBars(db, market, symbol, timeframe, bars, startedAt);
+    return writeNewBars(db, market, symbol, timeframe, bars);
   }));
   let failures = 0;
   results.forEach((result, index) => {
