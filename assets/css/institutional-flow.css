@@ -7,7 +7,7 @@
 #enableAlerts:hover{background:rgba(54,211,154,.1)}
 
 #marketChart{position:relative}
-.chart-overlay{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;contain:layout paint;transform:translateZ(0);backface-visibility:hidden}
+.live-candle-time{position:absolute;z-index:8;pointer-events:none;padding:4px 6px;border:1px solid rgba(245,201,106,.72);border-radius:4px;background:rgba(12,18,29,.94);color:#f5c96a;font:700 10px/1.2 'JetBrains Mono',monospace;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35);}.chart-overlay{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;contain:layout paint;transform:translateZ(0);backface-visibility:hidden}
 .chart-zone{position:absolute;left:8px;right:56px;min-height:3px;border-top:1px solid;border-bottom:1px solid;display:flex;align-items:flex-start}
 .chart-zone.bullish{background:rgba(54,211,154,.10);border-color:rgba(54,211,154,.5)}
 .chart-zone.bearish{background:rgba(240,120,120,.10);border-color:rgba(240,120,120,.5)}
