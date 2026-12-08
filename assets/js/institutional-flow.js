@@ -876,6 +876,17 @@ function render(data){
  data.analysis.results.forEach((r)=>{const sideResults=r.side==='bullish'?bulls:bears;const i=sideResults.indexOf(r);const div=document.createElement('article');div.className='setup '+r.side;const dir=document.createElement('div');dir.innerHTML='<div class="direction '+r.side+'">'+r.side.toUpperCase()+'</div><h3>'+r.type+'</h3><div class="setup-status">'+(r.status||'CONFIRMED SEQUENCE')+'</div><div class="muted">Rank #'+(i+1)+' · '+new Date(r.time).toLocaleString()+'</div>';const levels=document.createElement('div');levels.className='levels';[['ENTRY',r.entry],['STOP',r.stop],['TP1',(r.targets||[r.target])[0]],['TP2',(r.targets||[])[1]],['TP3',(r.targets||[])[2]]].filter(x=>Number.isFinite(x[1])).forEach(([k,v])=>{const d=document.createElement('div');d.innerHTML='<small>'+k+'</small><b>'+fmt(v)+'</b>';levels.appendChild(d)});const why=document.createElement('div');why.className='muted';why.textContent=r.reason+' · '+(r.targetSource||'Target model')+(r.mtfText?' · MTF: '+r.mtfText:'');const score=document.createElement('div');score.className='score';score.innerHTML='<b>'+r.score+'</b><small>RULE CONFLUENCE / 100</small><small>NOT WIN-RATE · '+r.rr+' R:R</small>';div.append(dir,levels,why,score);(r.side==='bullish'?bullList:bearList).appendChild(div)});
  const diag=data.analysis.diagnostics||{},rej=diag.rejected||{};const rows=[['Selected-TF candidates',diag.candidateSetups??'—'],['Rejected · 4H/1H alignment',rej['4H/1H alignment']??'—'],['Rejected · 15M POI',rej['15M POI']??'—'],['Rejected · 5M confirmation',rej['5M confirmation']??'—'],['Rejected · no liquidity target',diag.rejectedNoLiquidityTarget??'—'],['Final valid setups',diag.finalSetups??data.analysis.results.length],['Short-term bias',data.analysis.bias],['5m structure',data.mtf&&data.mtf['5m']?data.mtf['5m'].structure:'Unavailable'],['15m structure',data.mtf&&data.mtf['15m']?data.mtf['15m'].structure:'Unavailable'],['1h structure',data.mtf&&data.mtf['1h']?data.mtf['1h'].structure:'Unavailable'],['Recent range high',fmt(data.analysis.hi)],['Recent range low',fmt(data.analysis.lo)],['Completed candles',data.analysis.bars.length],['Detected patterns',data.analysis.results.length]];$('confluence').innerHTML='';rows.forEach(([k,v])=>{const d=document.createElement('div');d.className='con-row';const a=document.createElement('span'),b=document.createElement('span');a.textContent=k;b.textContent=v;d.append(a,b);$('confluence').appendChild(d)});
 }
+async function waitForFirestoreHistory(timeoutMs=5000){
+ if(window.ICT_FIRESTORE_HISTORY)return true;
+ if(window.ICT_FIRESTORE_HISTORY_ERROR)return false;
+ await new Promise(resolve=>{
+  let settled=false;
+  const finish=()=>{if(settled)return;settled=true;clearTimeout(timer);window.removeEventListener('ict-firestore-history-ready',finish);resolve()};
+  const timer=setTimeout(finish,timeoutMs);
+  window.addEventListener('ict-firestore-history-ready',finish,{once:true});
+ });
+ return !!window.ICT_FIRESTORE_HISTORY;
+}
 async function scanMarket(market){
   const selectedTf=state.tf;
   const symbol=await resolveSymbol(market),intervals=['1m','5m','15m','1h','4h'];
@@ -884,6 +895,8 @@ async function scanMarket(market){
  const tick=responses[0],mtf={},mtfStatus={};let selectedBars=[];
  const mtfBars={};
  if(!tick||String(tick.symbol||'').toUpperCase()!==symbol||num(tick.mid)===null)throw Error('Provider returned an invalid '+market+' quote for '+symbol+'.');
+ // Wait briefly for the Firebase module on first page load, then merge its persisted candles.
+ if(market===state.market)await waitForFirestoreHistory();
  // Merge persisted closed candles for the selected market into every timeframe.
  // Live provider rows win on duplicate timestamps so the active candle stays current.
  let savedHistory={};
