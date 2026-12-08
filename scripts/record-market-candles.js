@@ -1,7 +1,7 @@
 /**
  * ICT Forex candle recorder.
  * Scheduled by GitHub Actions every five minutes; it does not depend on a user's device.
- * Stores only closed 1m candles; higher timeframes are aggregated by the chart client.
+ * Stores closed candles for all supported chart timeframes and backfills the provider's recent history.
  */
 const admin = require("firebase-admin");
 
