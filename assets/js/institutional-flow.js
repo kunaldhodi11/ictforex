@@ -8,7 +8,7 @@ function istTime(seconds){return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia
 function updateCandleTimer(){const el=$('candleTimer');if(!el)return;const now=Math.floor(Date.now()/1000),duration=timeframeSeconds(state.tf),start=Math.floor(now/duration)*duration,end=start+duration,left=end-now;el.textContent=state.tf.toUpperCase()+' · '+istTime(start)+'–'+istTime(end)+' IST · closes in '+String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');el.title='Current '+state.tf+' candle start and close times in India Standard Time';}
 const savedMarket=(()=>{try{return localStorage.getItem('ictflow:selected-market')}catch(e){return null}})();
 const savedTimeframe=(()=>{try{const tf=localStorage.getItem('ictflow:selected-timeframe');return ['1m','5m','15m','1h','4h'].includes(tf)?tf:'1m'}catch(e){return '1m'}})();
-const state={market:['XAUUSD','NAS100','US30','USDJPY','EURUSD','BTCUSD'].includes(savedMarket)?savedMarket:'XAUUSD',tf:savedTimeframe,symbol:null,scan:[],timer:null,chart:null,candleSeries:null,lines:[],lineMap:new Map(),hub:null,subscribedSymbol:null,liveCandle:null,chartHasData:false,chartLastTime:null,pendingLiveCandle:null,liveFrame:null,lastPriceLine:null,lastTickAt:0,alertsEnabled:false,alerted:new Set(),overlay:null,chartZones:[],overlayNodes:new Map(),overlayFrame:null,overlayTimer:null,scanning:false,scanRequested:false,xray:null,lastLivePrice:null,lastTickDirection:'WAITING',lastFlowAt:0,flowEvents:[],tickUiFrame:null,pendingTickUi:null,chartReadyForTicks:false};
+const state={market:['XAUUSD','NAS100','US30','USDJPY','EURUSD','BTCUSD'].includes(savedMarket)?savedMarket:'XAUUSD',tf:savedTimeframe,symbol:null,scan:[],timer:null,chart:null,candleSeries:null,lines:[],lineMap:new Map(),hub:null,subscribedSymbol:null,liveCandle:null,chartHasData:false,chartLastTime:null,pendingLiveCandle:null,liveFrame:null,lastPriceLine:null,lastTickAt:0,alertsEnabled:false,alerted:new Set(),overlay:null,chartZones:[],overlayNodes:new Map(),overlayFrame:null,overlayTimer:null,scanning:false,scanRequested:false,xray:null,lastLivePrice:null,lastTickDirection:'WAITING',lastFlowAt:0,flowEvents:[],tickUiFrame:null,pendingTickUi:null,chartReadyForTicks:false,chartData:[],historyLoading:false,historyReachedStart:false,historyRequestKey:null};
 const candidates={XAUUSD:['XAUUSD'],NAS100:['USTEC','US100','NAS100','NASDAQ100','NDX100','NQ100','NAS100.cash'],US30:['US30','DJI30','DOW30','US30.cash'],USDJPY:['USDJPY'],EURUSD:['EURUSD'],BTCUSD:['BTCUSD']};
 const marketLabel=market=>({XAUUSD:'GOLD · XAUUSD',NAS100:'NASDAQ · NAS100',US30:'DOW JONES · US30',USDJPY:'USDJPY · USD / JPY',EURUSD:'EURUSD · EUR / USD',BTCUSD:'BITCOIN · BTCUSD'})[market]||market;
 async function get(url, timeoutMs = 10000) {
@@ -483,7 +483,7 @@ function resetChartForMarket(){
  if(state.overlayTimer!==null){clearTimeout(state.overlayTimer);state.overlayTimer=null}
  state.chartReadyForTicks=false;state.pendingTickUi=null;
  state.chartZones=[];state.overlayNodes.clear();state.pendingLiveCandle=null;state.liveCandle=null;
- state.chartHasData=false;state.chartLastTime=null;
+ state.chartHasData=false;state.chartLastTime=null;state.chartData=[];state.historyLoading=false;state.historyReachedStart=false;state.historyRequestKey=null;
  if(state.overlay)state.overlay.replaceChildren();
  if(!state.chart||!state.candleSeries)return;
  try{state.candleSeries.setData([])}catch(e){}
@@ -581,7 +581,7 @@ function initChart(){
   },true);
   el.addEventListener('pointercancel',endAxisDrag,true);
   el.addEventListener('dblclick',event=>{if(axisX(event)){state.axisMargin=.12;setAxisZoom(.12);event.preventDefault();event.stopPropagation()}},true);
-  let resizeFrame=null,lastWidth=0,lastHeight=0;new ResizeObserver(()=>{if(resizeFrame!==null)return;resizeFrame=requestAnimationFrame(()=>{resizeFrame=null;const width=Math.round(el.clientWidth),height=Math.round(el.clientHeight);if(!state.chart||width<1||height<1)return;if(width!==lastWidth||height!==lastHeight){lastWidth=width;lastHeight=height;state.chart.applyOptions({width,height})}scheduleChartOverlayRedraw()})}).observe(el);state.chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleChartOverlayRedraw);['wheel','pointerup','touchend'].forEach(type=>el.addEventListener(type,scheduleChartOverlayRedraw,{passive:true}));
+  let resizeFrame=null,lastWidth=0,lastHeight=0;new ResizeObserver(()=>{if(resizeFrame!==null)return;resizeFrame=requestAnimationFrame(()=>{resizeFrame=null;const width=Math.round(el.clientWidth),height=Math.round(el.clientHeight);if(!state.chart||width<1||height<1)return;if(width!==lastWidth||height!==lastHeight){lastWidth=width;lastHeight=height;state.chart.applyOptions({width,height})}scheduleChartOverlayRedraw()})}).observe(el);state.chart.timeScale().subscribeVisibleLogicalRangeChange(range=>{scheduleChartOverlayRedraw();if(range&&range.from<35)loadOlderCandles();});['wheel','pointerup','touchend'].forEach(type=>el.addEventListener(type,scheduleChartOverlayRedraw,{passive:true}));
 }
 function updateChartAnalysisSummary(best){
  const title=$('chartAnalysisTitle'),stateEl=$('chartAnalysisState'),summary=$('chartAnalysisSummary');
@@ -593,6 +593,60 @@ function updateChartAnalysisSummary(best){
  const targets=(best.targets||[best.target]).filter(Number.isFinite).map((v,i)=>'TP'+(i+1)+' '+fmt(v)).join(' · ');
  summary.textContent=zone+'Entry '+fmt(best.entry)+' · Stop Loss '+fmt(best.stop)+' · '+targets+' · Risk/Reward '+best.rr+'. '+best.reason+' Target basis: '+(best.targetSource||'confirmed opposing liquidity')+'. '+(best.mtfText?'MTF confirmation: '+best.mtfText+'.':'');
 }
+// Historical paging is deliberately isolated from the live quote/ICT scan.
+const HISTORY_SYMBOLS={XAUUSD:'XAUUSD',NAS100:'NQ',US30:'DJ',USDJPY:'USDJPY',EURUSD:'EURUSD',BTCUSD:'BTCUSD'};
+function normalizeHistoryBar(raw){
+ if(!raw||typeof raw!=='object')return null;
+ const rawTime=raw.time??raw.ts??raw.timestamp??raw.openTime;
+ const time=typeof rawTime==='number'?Math.floor(rawTime>1e12?rawTime/1000:rawTime):candleEpochSeconds({time:rawTime});
+ const open=Number(raw.open??raw.o),high=Number(raw.high??raw.h),low=Number(raw.low??raw.l),close=Number(raw.close??raw.c);
+ if(!Number.isFinite(time)||![open,high,low,close].every(Number.isFinite)||high<Math.max(open,close)||low>Math.min(open,close)||high<low)return null;
+ return {time,open,high,low,close};
+}
+async function loadOlderCandles(){
+ const base=String(window.ICT_HISTORICAL_API_BASE||'').trim();
+ const firestoreReady=!!(window.ICT_FIRESTORE_HISTORY&&typeof window.ICT_FIRESTORE_HISTORY.fetchOlder==='function');
+ if((!base&&!firestoreReady)||state.historyLoading||state.historyReachedStart||!state.chartData.length||!state.chart||!state.candleSeries)return;
+ const first=state.chartData[0],before=first&&first.time;
+ if(!Number.isFinite(before)||before<=1609459200){state.historyReachedStart=true;return}
+ const symbol=HISTORY_SYMBOLS[state.market];if(!symbol)return;
+ const requestKey=[state.market,state.tf,before].join('|');if(state.historyRequestKey===requestKey)return;
+ state.historyLoading=true;state.historyRequestKey=requestKey;
+ const status=$('chartStatus'),previousStatus=status?status.textContent:'';
+ if(status)status.textContent='LOADING OLDER CANDLES…';
+ try{
+  let rows=[];
+  if(firestoreReady){
+   rows=await window.ICT_FIRESTORE_HISTORY.fetchOlder({market:state.market,interval:state.tf,before,limit:1000});
+  }else{
+   const url=new URL(base,window.location.href);
+   url.searchParams.set('symbol',symbol);url.searchParams.set('market',state.market);
+   url.searchParams.set('interval',state.tf);url.searchParams.set('before',String(before));
+   url.searchParams.set('limit','1000');
+   const response=await get(url.toString(),15000);
+   rows=Array.isArray(response)?response:(response.bars||response.data||response.candles||[]);
+  }
+  const older=rows.map(normalizeHistoryBar).filter(Boolean).filter(bar=>bar.time<before);
+  if(!older.length){state.historyReachedStart=true;if(status)status.textContent='EARLIEST AVAILABLE CANDLES';return}
+  const visible=state.chart.timeScale().getVisibleLogicalRange();
+  const existing=new Map(state.chartData.map(bar=>[bar.time,bar]));
+  older.forEach(bar=>{if(!existing.has(bar.time))existing.set(bar.time,bar)});
+  const merged=Array.from(existing.values()).sort((a,b)=>a.time-b.time);
+  const inserted=merged.length-state.chartData.length;
+  if(!inserted){state.historyReachedStart=true;return}
+  state.chartData=merged;
+  state.candleSeries.setData(merged);
+  if(visible)state.chart.timeScale().setVisibleLogicalRange({from:visible.from+inserted,to:visible.to+inserted});
+  scheduleChartOverlayRedraw();
+  if(merged[0].time<=1609459200)state.historyReachedStart=true;
+  if(status)status.textContent=state.historyReachedStart?'EARLIEST AVAILABLE CANDLES':'HISTORY LOADED · '+merged.length.toLocaleString()+' CANDLES';
+ }catch(error){
+  if(status)status.textContent='HISTORY LOAD FAILED · '+String(error&&error.message||error);
+ }finally{
+  state.historyLoading=false;
+  if(!state.historyReachedStart)state.historyRequestKey=null;
+ }
+}
 function drawChart(bars,results){
  initChart();if(!state.candleSeries)return;
  const normalized=bars.map(x=>({time:candleEpochSeconds(x),open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close),isOpen:!!x.isOpen})).filter(x=>Number.isFinite(x.time)&&[x.open,x.high,x.low,x.close].every(Number.isFinite)&&x.high>=Math.max(x.open,x.close)&&x.low<=Math.min(x.open,x.close)&&x.high>=x.low).sort((a,b)=>a.time-b.time);
@@ -600,8 +654,12 @@ function drawChart(bars,results){
   const byTime=new Map();normalized.forEach(bar=>byTime.set(bar.time,bar));const data=Array.from(byTime.values());
  if(!data.length)return;
  const clean=data.map(({isOpen,...bar})=>bar),scale=state.chart.timeScale();
+ // Retain previously prepended history while merging each fresh rolling live snapshot.
+ const combined=new Map((state.chartData||[]).map(bar=>[bar.time,bar]));
+ data.forEach(bar=>combined.set(bar.time,{time:bar.time,open:bar.open,high:bar.high,low:bar.low,close:bar.close,isOpen:!!bar.isOpen}));
+ state.chartData=Array.from(combined.values()).sort((a,b)=>a.time-b.time);
  if(!state.chartHasData){
-  state.candleSeries.setData(clean);scale.fitContent();state.chartHasData=true;
+  state.candleSeries.setData(state.chartData.map(({isOpen,...bar})=>bar));scale.fitContent();state.chartHasData=true;
  }else{
   const prior=state.chartLastTime;
   const same=data.find(x=>x.time===prior);
