@@ -47,7 +47,7 @@ function toEpochSeconds(value) {
   return Number.isFinite(parsed) ? Math.floor(parsed / 1000) : NaN;
 }
 
-function normalizeBar(raw, nowSeconds) {
+function normalizeBar(raw, nowSeconds, timeframeSeconds = 60) {
   if (!raw || typeof raw !== "object") return null;
   const time = toEpochSeconds(raw.openTime ?? raw.time ?? raw.timestamp ?? raw.date ?? raw.datetime);
   const open = Number(raw.open ?? raw.o);
@@ -56,7 +56,7 @@ function normalizeBar(raw, nowSeconds) {
   const close = Number(raw.close ?? raw.c);
   if (!Number.isFinite(time) || ![open, high, low, close].every(Number.isFinite)) return null;
   if (high < Math.max(open, close) || low > Math.min(open, close) || high < low) return null;
-  const closed = typeof raw.isOpen === "boolean" ? !raw.isOpen : time + 60 <= nowSeconds - 3;
+  const closed = typeof raw.isOpen === "boolean" ? !raw.isOpen : time + timeframeSeconds <= nowSeconds - 3;
   return closed ? { time, open, high, low, close } : null;
 }
 
@@ -131,7 +131,7 @@ async function writeNewBars(db, market, symbol, timeframe, bars, startedAt) {
   const fresh = bars.filter((bar) =>
     bar.time + seconds > startedAt &&
     (latestStoredTime === null || bar.time > latestStoredTime) &&
-    (seconds === 60 || bar.lastMinute + 60 >= bar.time + seconds)
+    (seconds === 60 || bar.lastMinute === undefined || bar.lastMinute + 60 >= bar.time + seconds)
   );
   if (!fresh.length) return 0;
 
@@ -158,24 +158,31 @@ async function writeNewBars(db, market, symbol, timeframe, bars, startedAt) {
 
 async function recordMarket(db, market, aliases, activeNames, startedAt) {
   const symbol = await resolveSymbol(market, aliases, activeNames);
-  const payload = await fetchJson(
-    API + "/" + encodeURIComponent(symbol) + "/ohlc?interval=1m&limit=" + HISTORY_LIMIT
-  );
-  const rows = Array.isArray(payload) ? payload : (payload.bars || payload.data || payload.candles || []);
-  if (!Array.isArray(rows) || !rows.length) throw new Error("No 1m OHLC bars returned for " + market);
-
   const nowSeconds = Math.floor(Date.now() / 1000);
-  const bars1m = rows.map((row) => normalizeBar(row, nowSeconds))
-    .filter(Boolean)
-    .sort((a, b) => a.time - b.time);
-  if (!bars1m.length) {
-    log("No completed 1m candles available", { market, symbol });
-    return {};
-  }
-
-  const saved = {
-    "1m": await writeNewBars(db, market, symbol, "1m", bars1m, startedAt)
-  };
+  const saved = {};
+  const results = await Promise.allSettled(Object.entries(TIMEFRAMES).map(async ([timeframe, seconds]) => {
+    const payload = await fetchJson(
+      API + "/" + encodeURIComponent(symbol) + "/ohlc?interval=" + timeframe + "&limit=" + HISTORY_LIMIT
+    );
+    const rows = Array.isArray(payload) ? payload : (payload.bars || payload.data || payload.candles || []);
+    if (!Array.isArray(rows) || !rows.length) throw new Error("No " + timeframe + " OHLC bars returned for " + market);
+    const bars = rows.map((row) => normalizeBar(row, nowSeconds, seconds))
+      .filter(Boolean)
+      .sort((a, b) => a.time - b.time);
+    if (!bars.length) return 0;
+    return writeNewBars(db, market, symbol, timeframe, bars, startedAt);
+  }));
+  let failures = 0;
+  results.forEach((result, index) => {
+    const timeframe = Object.keys(TIMEFRAMES)[index];
+    if (result.status === "fulfilled") saved[timeframe] = result.value;
+    else {
+      failures += 1;
+      saved[timeframe] = { error: result.reason && result.reason.message ? result.reason.message : String(result.reason) };
+      log("Timeframe recording failed", { market, symbol, timeframe, error: saved[timeframe].error });
+    }
+  });
+  if (failures === Object.keys(TIMEFRAMES).length) throw new Error("No timeframe history could be recorded for " + market);
   log("Market recorder result", { market, symbol, saved });
   return saved;
 }
