@@ -113,7 +113,7 @@ function candleEpochSeconds(c){
 function num(v){return typeof v==='number'&&Number.isFinite(v)?v:null}
 function fmt(v){return v==null?'—':v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function age(ts){if(ts===undefined||ts===null||ts==='')return 'Quote timestamp unavailable';const ms=epochMs(ts);if(!Number.isFinite(ms))return 'Quote timestamp unavailable';let s=Math.max(0,Math.floor((Date.now()-ms)/1000));return s<60?'Quote '+s+'s ago':'Quote '+Math.floor(s/60)+'m ago'}
-function tickIsStale(tick){if(!tick)return true;if(tick.stale===true)return true;const reported=num(tick.quoteAgeSeconds);if(reported!==null)return reported>120;if(tick.timestamp!==undefined&&tick.timestamp!==null){const ms=epochMs(tick.timestamp);return !Number.isFinite(ms)||Date.now()-ms>120000}return true}
+function tickIsStale(tick){if(!tick)return true;if(tick.stale===true)return true;const rawAge=tick.quoteAgeSeconds,reported=rawAge!==undefined&&rawAge!==null&&rawAge!==''?Number(rawAge):NaN;if(Number.isFinite(reported))return reported>120;const rawTimestamp=tick.timestamp??tick.time??tick.ts??tick.updatedAt??tick.date;if(rawTimestamp===undefined||rawTimestamp===null||rawTimestamp==='')return false;const ms=epochMs(rawTimestamp);return !Number.isFinite(ms)||Date.now()-ms>120000}
 async function resolveSymbol(market){
  const aliases=candidates[market];
  if(!aliases)throw Error('Unsupported market selection: '+market+'.');
