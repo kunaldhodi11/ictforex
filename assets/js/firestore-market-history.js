@@ -52,21 +52,33 @@ try {
       if (!Object.prototype.hasOwnProperty.call(TIMEFRAME_SECONDS, interval)) {
         throw new Error("Unsupported timeframe history request.");
       }
-      const minutesPerBar = TIMEFRAME_SECONDS[interval] / 60;
-      const rawLimit = Math.min(10000, Math.max(1000, Math.ceil((Number(pageSize) || 1000) * minutesPerBar)));
-      const parent = collection(db, "marketCandles", market, "bars_1m");
+      const parent = collection(db, "marketCandles", market, "bars_" + interval);
       const q = query(
         parent,
         where("time", "<", Number(before)),
         orderBy("time", "desc"),
-        limit(rawLimit)
+        limit(Math.min(10000, Math.max(100, Number(pageSize) || 1000)))
       );
       const snapshot = await getDocs(q);
-      const rows = snapshot.docs.map(doc => {
+      return snapshot.docs.map(doc => {
         const row = doc.data();
         return { ts: Number(row.time), o: Number(row.open), h: Number(row.high), l: Number(row.low), c: Number(row.close) };
       }).reverse();
-      return aggregateBars(rows, TIMEFRAME_SECONDS[interval]);
+    },
+    async fetchRecent({ market, interval = "1m", limit: pageSize = 1000 }) {
+      if (!/^(XAUUSD|NAS100|US30|USDJPY|EURUSD|BTCUSD)$/.test(String(market))) {
+        throw new Error("Unsupported market history request.");
+      }
+      if (!Object.prototype.hasOwnProperty.call(TIMEFRAME_SECONDS, interval)) {
+        throw new Error("Unsupported timeframe history request.");
+      }
+      const parent = collection(db, "marketCandles", market, "bars_" + interval);
+      const q = query(parent, orderBy("time", "desc"), limit(Math.min(10000, Math.max(100, Number(pageSize) || 1000))));
+      const snapshot = await getDocs(q);
+      return snapshot.docs.map(doc => {
+        const row = doc.data();
+        return { ts: Number(row.time), o: Number(row.open), h: Number(row.high), l: Number(row.low), c: Number(row.close) };
+      }).reverse();
     }
   };
   window.dispatchEvent(new CustomEvent("ict-firestore-history-ready"));
