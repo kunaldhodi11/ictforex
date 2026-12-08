@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 function updateChartClock(){const el=$('chartClock');if(!el)return;el.textContent=new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date())+' IST';}
 function timeframeSeconds(tf){return ({'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400})[tf]||60}
 function istTime(seconds){return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(seconds*1000))}
-function updateCandleTimer(){const el=$('candleTimer');if(!el)return;const now=Math.floor(Date.now()/1000),duration=timeframeSeconds(state.tf),start=Math.floor(now/duration)*duration,end=start+duration,left=end-now;el.textContent=state.tf.toUpperCase()+' · '+istTime(start)+'–'+istTime(end)+' IST · closes in '+String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');el.title='Current '+state.tf+' candle start and close times in India Standard Time';}
+function updateCandleTimer(){const el=$('candleTimer');const now=Math.floor(Date.now()/1000),duration=timeframeSeconds(state.tf),start=Math.floor(now/duration)*duration,end=start+duration,left=end-now;if(el){el.textContent=state.tf.toUpperCase()+' · '+istTime(start)+'–'+istTime(end)+' IST · closes in '+String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');el.title='Current '+state.tf+' candle start and close times in India Standard Time'}if(state.liveCandle)refreshLiveCandleMarker();}
 const savedMarket=(()=>{try{return localStorage.getItem('ictflow:selected-market')}catch(e){return null}})();
 const savedTimeframe=(()=>{try{const tf=localStorage.getItem('ictflow:selected-timeframe');return ['1m','5m','15m','1h','4h'].includes(tf)?tf:'1m'}catch(e){return '1m'}})();
 const state={market:['XAUUSD','NAS100','US30','USDJPY','EURUSD','BTCUSD'].includes(savedMarket)?savedMarket:'XAUUSD',tf:savedTimeframe,symbol:null,scan:[],timer:null,chart:null,candleSeries:null,lines:[],lineMap:new Map(),hub:null,subscribedSymbol:null,candleSubscriptions:[],liveCandle:null,chartHasData:false,chartLastTime:null,pendingLiveCandle:null,liveFrame:null,lastPriceLine:null,lastTickAt:0,alertsEnabled:false,alerted:new Set(),overlay:null,chartZones:[],liveMarkerTime:null,liveMarkerText:'',overlayNodes:new Map(),overlayFrame:null,overlayTimer:null,scanning:false,scanRequested:false,xray:null,lastLivePrice:null,lastTickDirection:'WAITING',lastFlowAt:0,flowEvents:[],tickUiFrame:null,pendingTickUi:null,chartReadyForTicks:false,chartData:[],historyLoading:false,historyReachedStart:false,historyRequestKey:null,restPollBusy:false,lastRestQuoteKey:null};
@@ -98,10 +98,30 @@ function queueLiveCandle(price,timestamp){
 
 }
 function refreshLiveCandleMarker(){
- if(!state.candleSeries||!state.candleSeries.setMarkers)return;
- const markers=(state.baseChartMarkers||[]).filter(m=>m.time!==state.liveMarkerTime);
- if(state.liveMarkerTime&&state.liveMarkerText)markers.push({time:state.liveMarkerTime,position:'aboveBar',color:'#f5c96a',shape:'circle',text:'LIVE '+state.liveMarkerText+' IST'});
- state.candleSeries.setMarkers(markers.sort((a,b)=>a.time-b.time));
+ if(!state.overlay||!state.chart||!state.candleSeries)return;
+ if(!state.liveTimeNode){
+  state.liveTimeNode=document.createElement('div');
+  state.liveTimeNode.className='live-candle-time';
+  state.liveTimeNode.textContent='LIVE';
+  state.overlay.appendChild(state.liveTimeNode);
+ }
+ const candle=state.liveCandle;
+ if(!candle||!Number.isFinite(candle.time)||!Number.isFinite(candle.close)){
+  state.liveTimeNode.style.display='none';return;
+ }
+ const x=state.chart.timeScale().timeToCoordinate(candle.time);
+ const y=state.candleSeries.priceToCoordinate(candle.close);
+ const width=state.overlay.clientWidth,height=state.overlay.clientHeight;
+ if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>width-58||y<0||y>height){
+  state.liveTimeNode.style.display='none';return;
+ }
+ const label='LIVE '+istTime(Math.floor(Date.now()/1000))+' IST';
+ if(state.liveTimeNode.textContent!==label)state.liveTimeNode.textContent=label;
+ const left=Math.min(width-126,Math.max(4,x+10));
+ const top=Math.min(height-24,Math.max(4,y-13));
+ state.liveTimeNode.style.display='block';
+ state.liveTimeNode.style.left=left+'px';
+ state.liveTimeNode.style.top=top+'px';
 }
 function setupAlertKey(r){return [state.market,state.tf,r.side,r.type,r.time,Number(r.entry).toFixed(3)].join('|')}
 function notifyNewSetups(results){
@@ -590,6 +610,7 @@ function ensureChartLibrary(){
 }
 function redrawChartOverlays(){
  if(!state.overlay||!state.candleSeries||!state.chart)return;
+ refreshLiveCandleMarker();
  const timeScale=state.chart.timeScale(),chartWidth=state.overlay.clientWidth,visible=new Set();
  state.chartZones.forEach((item,i)=>{
   const key=[item.kind,item.side,item.time,item.label,(item.zone||[]).join(':')].join('|');
