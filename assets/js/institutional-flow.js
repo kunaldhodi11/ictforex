@@ -115,8 +115,8 @@ function refreshLiveCandleMarker(){
  if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>width-58||y<0||y>height){
   state.liveTimeNode.style.display='none';return;
  }
- const now=Math.floor(Date.now()/1000),left=60-(now%60);
- const label=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
+ const now=Math.floor(Date.now()/1000),remaining=60-(now%60);
+ const label=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');
  if(state.liveTimeNode.textContent!==label)state.liveTimeNode.textContent=label;
  const left=Math.min(width-126,Math.max(4,x+10));
  const top=Math.min(height-24,Math.max(4,y-13));
