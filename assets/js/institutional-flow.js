@@ -884,8 +884,19 @@ async function scanMarket(market){
  const tick=responses[0],mtf={},mtfStatus={};let selectedBars=[];
  const mtfBars={};
  if(!tick||String(tick.symbol||'').toUpperCase()!==symbol||num(tick.mid)===null)throw Error('Provider returned an invalid '+market+' quote for '+symbol+'.');
+ // Merge persisted closed candles for the selected market into every timeframe.
+ // Live provider rows win on duplicate timestamps so the active candle stays current.
+ let savedHistory={};
+ if(market===state.market&&window.ICT_FIRESTORE_HISTORY&&typeof window.ICT_FIRESTORE_HISTORY.fetchRecent==='function'){
+  const historyRows=await Promise.all(intervals.map(tf=>window.ICT_FIRESTORE_HISTORY.fetchRecent({market,interval:tf,limit:1000}).catch(error=>{console.warn('Saved '+tf+' history unavailable:',error);return []})));
+  intervals.forEach((tf,index)=>{savedHistory[tf]=historyRows[index]||[]});
+ }
  intervals.forEach((tf,i)=>{
-  const response=responses[i+1],bars=response.bars||response.data||response.candles||[];
+  const response=responses[i+1],providerBars=response.bars||response.data||response.candles||[];
+  const merged=new Map();
+  (savedHistory[tf]||[]).forEach(row=>{const bar=normalizeHistoryBar(row);if(bar)merged.set(bar.time,{time:bar.time,open:bar.open,high:bar.high,low:bar.low,close:bar.close,isOpen:false})});
+  providerBars.forEach(row=>{const time=candleEpochSeconds(row);if(Number.isFinite(time))merged.set(time,row)});
+  const bars=Array.from(merged.values()).sort((a,b)=>candleEpochSeconds(a)-candleEpochSeconds(b));
   mtfBars[tf]=bars;if(tf===selectedTf)selectedBars=bars;
   try{
    const a=analyze(bars),x=getMarketXray(a.bars);
