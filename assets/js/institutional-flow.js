@@ -898,16 +898,23 @@ async function waitForIdleScan(){
   render(selected);
  }catch(e){
   const retryButton=$('refresh');if(retryButton)retryButton.textContent='↻ Retry';
-  state.lastData=null;state.lastTickAt=0;state.symbol=null;resetChartForMarket();
-  updateSimpleUnavailable(e);
- $('feedState').textContent='DATA UNAVAILABLE';$('updated').textContent='Scan could not complete';
+  // A temporary REST scan failure must never erase the chart or its locally
+  // retained Firestore history. Keep the last good snapshot visible.
+  const hasPreviousData=!!state.lastData;
+  if(!hasPreviousData){state.lastTickAt=0;state.symbol=null;updateSimpleUnavailable(e);}
+  $('feedState').textContent=hasPreviousData?'FEED INTERRUPTED · LAST DATA RETAINED':'DATA UNAVAILABLE';
+  $('updated').textContent=hasPreviousData?'Waiting for feed recovery':'Scan could not complete';
   const chartStatus=$('chartStatus'),chartFoot=$('chartFoot');
-  if(chartStatus)chartStatus.textContent='DATA UNAVAILABLE';
-  if(chartFoot)chartFoot.textContent='Live candles could not be loaded: '+e.message+' · Use Refresh to retry.';
-  if(!state.chart){const chartEl=$('marketChart');if(chartEl){const note=document.createElement('div');note.className='tv-loading';note.textContent='Market data unavailable — '+e.message;chartEl.replaceChildren(note)}}
-  const message=document.createElement('div');message.className='empty';message.textContent=e.message+' No placeholder prices or signals are displayed. Try again later.';
-  $('bullishList').replaceChildren(message.cloneNode(true));$('bearishList').replaceChildren(message);
-  $('feedNote').textContent='Provider response: '+e.message;$('setupCount').textContent='0';$('price').textContent='—';$('change').textContent='—';$('marketStatus').textContent='Unavailable';
+  if(chartStatus)chartStatus.textContent=hasPreviousData?'FEED INTERRUPTED · CHART RETAINED':'DATA UNAVAILABLE';
+  if(chartFoot)chartFoot.textContent=hasPreviousData?'Showing the last successfully loaded candles. Live updates will resume when the provider responds.':'Live candles could not be loaded: '+e.message+' · Use Refresh to retry.';
+  if(!hasPreviousData){
+   if(!state.chart){const chartEl=$('marketChart');if(chartEl){const note=document.createElement('div');note.className='tv-loading';note.textContent='Market data unavailable — '+e.message;chartEl.replaceChildren(note)}}
+   const message=document.createElement('div');message.className='empty';message.textContent=e.message+' No placeholder prices or signals are displayed. Try again later.';
+   $('bullishList').replaceChildren(message.cloneNode(true));$('bearishList').replaceChildren(message);
+   $('feedNote').textContent='Provider response: '+e.message;$('setupCount').textContent='0';$('price').textContent='—';$('change').textContent='—';$('marketStatus').textContent='Unavailable';
+  }else{
+   $('feedNote').textContent='Temporary provider scan error: '+e.message+' · Last good candles and analysis are retained.';
+  }
  }finally{state.scanning=false;if(state.scanRequested){state.scanRequested=false;scan()}}
 }
 const modeToggle=$('modeToggle');
