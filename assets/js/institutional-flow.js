@@ -115,7 +115,7 @@ function refreshLiveCandleMarker(){
  if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>width-58||y<0||y>height){
   state.liveTimeNode.style.display='none';return;
  }
- const closeTime=candle.time+timeframeSeconds(state.tf);\n const label='CLOSE '+istTime(closeTime)+' IST';
+ const closeTime=(Math.floor(Date.now()/60000)+1)*60;\n const label='CLOSE '+istTime(closeTime)+' IST';
  if(state.liveTimeNode.textContent!==label)state.liveTimeNode.textContent=label;
  const left=Math.min(width-126,Math.max(4,x+10));
  const top=Math.min(height-24,Math.max(4,y-13));
