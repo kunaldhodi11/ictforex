@@ -496,6 +496,27 @@
 
 <footer>ICT Forex © 2026 · Flow Terminal</footer>
 
+<script>
+(function(){
+  function showTerminalError(message){
+    var box=document.getElementById('terminalDebugError');
+    if(!box){
+      box=document.createElement('div');
+      box.id='terminalDebugError';
+      box.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;padding:10px 14px;background:#7f1d1d;color:#fff;font:12px/1.45 monospace;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none;box-shadow:0 4px 18px #0008';
+      document.body.appendChild(box);
+    }
+    box.textContent='FLOW TERMINAL SCRIPT ERROR: '+message;
+  }
+  window.addEventListener('error',function(event){
+    if(event&&event.message)showTerminalError(event.message+(event.filename?' · '+event.filename.split('/').pop():'')+(event.lineno?':'+event.lineno:''));
+  });
+  window.addEventListener('unhandledrejection',function(event){
+    var reason=event&&event.reason;
+    showTerminalError(reason&&reason.message?reason.message:String(reason||'Unhandled promise rejection'));
+  });
+})();
+</script>
 <script defer src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"></script>
 <script type="module" src="/assets/js/firestore-market-history.js?v=20261208-livehistory2"></script>
