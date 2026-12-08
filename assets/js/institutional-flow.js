@@ -39,18 +39,32 @@ function updateLiveTick(tick){
 
 async function pollLiveQuote(){
  if(!state.symbol||state.restPollBusy)return;
- // REST is a low-frequency safety net only; the SignalR stream remains primary.
- if(state.lastTickAt&&Date.now()-state.lastTickAt<5000)return;
  state.restPollBusy=true;
  try{
-  const tick=await get(API+'/'+encodeURIComponent(state.symbol),7000);
-  if(!tick||String(tick.symbol||'').toUpperCase()!==String(state.symbol).toUpperCase())return;
+  let tick=null;
+  // Ask the already-connected SignalR hub for its latest server-side quote.
+  // This verifies the connection and refreshes the displayed quote even if
+  // the push subscription silently stops delivering events.
+  if(state.hub&&window.signalR&&state.hub.state===signalR.HubConnectionState.Connected){
+   tick=await state.hub.invoke('GetLatestTick',state.symbol);
+  }else{
+   tick=await get(API+'/'+encodeURIComponent(state.symbol),7000);
+  }
+  if(!tick||String(tick.symbol||'').toUpperCase()!==String(state.symbol).toUpperCase())throw new Error('Provider returned no matching live quote.');
   const key=[state.symbol,tick.timestamp??tick.time??'',Number(tick.mid)].join('|');
-  if(key===state.lastRestQuoteKey)return;
-  state.lastRestQuoteKey=key;
-  updateLiveTick(tick);
+  if(key!==state.lastRestQuoteKey){
+   state.lastRestQuoteKey=key;
+   updateLiveTick(tick);
+  }else if(tickIsStale(tick)){
+   $('feedState').textContent='STALE PROVIDER QUOTE';
+   $('quoteAge').textContent=age(tick.timestamp);
+  }
  }catch(error){
-  // Keep the last good chart visible; the regular scan reports persistent errors.
+  const note=$('feedNote');
+  if(note)note.textContent='Live quote check failed: '+String(error&&error.message||error)+' · Keeping last confirmed candles.';
+  if(state.hub&&window.signalR&&state.hub.state!==signalR.HubConnectionState.Connected){
+   $('feedState').textContent='STREAM DISCONNECTED · RECONNECTING';
+  }
  }finally{state.restPollBusy=false}
 }
 
@@ -972,7 +986,7 @@ function refreshFeedFreshness(){
  }
  if(tick){$('feedState').textContent=tickIsStale(tick)?'STALE':'REST SNAPSHOT';}
 }
-updateChartClock();updateCandleTimer();setInterval(updateChartClock,1000);setInterval(updateCandleTimer,1000);setInterval(refreshFeedFreshness,5000);setInterval(pollLiveQuote,3000);
+updateChartClock();updateCandleTimer();setInterval(updateChartClock,1000);setInterval(updateCandleTimer,1000);setInterval(refreshFeedFreshness,5000);setInterval(pollLiveQuote,2000);
 ensureChartLibrary().then(()=>{const status=$('chartStatus');if(status)status.textContent=state.lastData?'CHART READY · DATA LOADED':'CHART READY · WAITING FOR DATA';if(state.lastData){const bars=state.lastData.mtfBars&&state.lastData.mtfBars[state.tf]&&state.lastData.mtfBars[state.tf].length?state.lastData.mtfBars[state.tf]:state.lastData.analysis.bars;drawChart(bars,state.tf==='1m'?state.lastData.analysis.results:[])}}).catch(e=>{const status=$('chartStatus'),foot=$('chartFoot');if(status)status.textContent='CHART LIBRARY ERROR';if(foot)foot.textContent=e.message});
 scan(true).then(scanRadarInBackground);state.timer=setInterval(()=>scan(true),60000);
 })();
