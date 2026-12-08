@@ -694,16 +694,19 @@ function normalizeHistoryBar(raw){
  if(!Number.isFinite(time)||![open,high,low,close].every(Number.isFinite)||high<Math.max(open,close)||low>Math.min(open,close)||high<low)return null;
  return {time,open,high,low,close};
 }
+const CHART_HISTORY_DAYS=30;
+const CHART_HISTORY_SECONDS=CHART_HISTORY_DAYS*24*60*60;
+function chartHistoryCutoff(){return Math.floor(Date.now()/1000)-CHART_HISTORY_SECONDS}
 async function loadOlderCandles(){
  const base=String(window.ICT_HISTORICAL_API_BASE||'').trim();
  const firestoreReady=!!(window.ICT_FIRESTORE_HISTORY&&typeof window.ICT_FIRESTORE_HISTORY.fetchOlder==='function');
  if((!base&&!firestoreReady)||state.historyLoading||state.historyReachedStart||!state.chartData.length||!state.chart||!state.candleSeries)return;
- const first=state.chartData[0],before=first&&first.time;
- if(!Number.isFinite(before)||before<=1609459200){state.historyReachedStart=true;return}
+ const first=state.chartData[0],before=first&&first.time,cutoff=chartHistoryCutoff();
+ if(!Number.isFinite(before)||before<=cutoff){state.historyReachedStart=true;return}
  const symbol=HISTORY_SYMBOLS[state.market];if(!symbol)return;
  const requestKey=[state.market,state.tf,before].join('|');if(state.historyRequestKey===requestKey)return;
  state.historyLoading=true;state.historyRequestKey=requestKey;
- const status=$('chartStatus'),previousStatus=status?status.textContent:'';
+ const status=$('chartStatus');
  if(status)status.textContent='LOADING OLDER CANDLES…';
  try{
   let rows=[];
@@ -717,8 +720,8 @@ async function loadOlderCandles(){
    const response=await get(url.toString(),15000);
    rows=Array.isArray(response)?response:(response.bars||response.data||response.candles||[]);
   }
-  const older=rows.map(normalizeHistoryBar).filter(Boolean).filter(bar=>bar.time<before);
-  if(!older.length){state.historyReachedStart=true;if(status)status.textContent='EARLIEST AVAILABLE CANDLES';return}
+  const older=rows.map(normalizeHistoryBar).filter(Boolean).filter(bar=>bar.time<before&&bar.time>=cutoff);
+  if(!older.length){state.historyReachedStart=true;if(status)status.textContent='30-DAY HISTORY · EARLIEST AVAILABLE';return}
   const visible=state.chart.timeScale().getVisibleLogicalRange();
   const existing=new Map(state.chartData.map(bar=>[bar.time,bar]));
   older.forEach(bar=>{if(!existing.has(bar.time))existing.set(bar.time,bar)});
@@ -729,8 +732,8 @@ async function loadOlderCandles(){
   state.candleSeries.setData(merged);
   if(visible)state.chart.timeScale().setVisibleLogicalRange({from:visible.from+inserted,to:visible.to+inserted});
   scheduleChartOverlayRedraw();
-  if(merged[0].time<=1609459200)state.historyReachedStart=true;
-  if(status)status.textContent=state.historyReachedStart?'EARLIEST AVAILABLE CANDLES':'HISTORY LOADED · '+merged.length.toLocaleString()+' CANDLES';
+  if(merged[0].time<=cutoff)state.historyReachedStart=true;
+  if(status)status.textContent=state.historyReachedStart?'30-DAY HISTORY READY':'HISTORY LOADED · '+merged.length.toLocaleString()+' CANDLES';
  }catch(error){
   if(status)status.textContent='HISTORY LOAD FAILED · '+String(error&&error.message||error);
  }finally{
@@ -750,7 +753,7 @@ function drawChart(bars,results){
  data.forEach(bar=>combined.set(bar.time,{time:bar.time,open:bar.open,high:bar.high,low:bar.low,close:bar.close,isOpen:!!bar.isOpen}));
  state.chartData=Array.from(combined.values()).sort((a,b)=>a.time-b.time);
  if(!state.chartHasData){
-  state.candleSeries.setData(state.chartData.map(({isOpen,...bar})=>bar));scale.fitContent();state.chartHasData=true;
+  state.candleSeries.setData(state.chartData.map(({isOpen,...bar})=>bar));const initialVisible=Math.min(250,state.chartData.length);scale.setVisibleLogicalRange({from:Math.max(0,state.chartData.length-initialVisible),to:state.chartData.length+8});state.chartHasData=true;
  }else{
   const prior=state.chartLastTime;
   const same=data.find(x=>x.time===prior);
