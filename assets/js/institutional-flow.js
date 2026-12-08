@@ -8,7 +8,7 @@ function istTime(seconds){return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia
 function updateCandleTimer(){const el=$('candleTimer');if(!el)return;const now=Math.floor(Date.now()/1000),duration=timeframeSeconds(state.tf),start=Math.floor(now/duration)*duration,end=start+duration,left=end-now;el.textContent=state.tf.toUpperCase()+' · '+istTime(start)+'–'+istTime(end)+' IST · closes in '+String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');el.title='Current '+state.tf+' candle start and close times in India Standard Time';}
 const savedMarket=(()=>{try{return localStorage.getItem('ictflow:selected-market')}catch(e){return null}})();
 const savedTimeframe=(()=>{try{const tf=localStorage.getItem('ictflow:selected-timeframe');return ['1m','5m','15m','1h','4h'].includes(tf)?tf:'1m'}catch(e){return '1m'}})();
-const state={market:['XAUUSD','NAS100','US30','USDJPY','EURUSD','BTCUSD'].includes(savedMarket)?savedMarket:'XAUUSD',tf:savedTimeframe,symbol:null,scan:[],timer:null,chart:null,candleSeries:null,lines:[],lineMap:new Map(),hub:null,subscribedSymbol:null,liveCandle:null,chartHasData:false,chartLastTime:null,pendingLiveCandle:null,liveFrame:null,lastPriceLine:null,lastTickAt:0,alertsEnabled:false,alerted:new Set(),overlay:null,chartZones:[],overlayNodes:new Map(),overlayFrame:null,overlayTimer:null,scanning:false,scanRequested:false,xray:null,lastLivePrice:null,lastTickDirection:'WAITING',lastFlowAt:0,flowEvents:[],tickUiFrame:null,pendingTickUi:null,chartReadyForTicks:false,chartData:[],historyLoading:false,historyReachedStart:false,historyRequestKey:null};
+const state={market:['XAUUSD','NAS100','US30','USDJPY','EURUSD','BTCUSD'].includes(savedMarket)?savedMarket:'XAUUSD',tf:savedTimeframe,symbol:null,scan:[],timer:null,chart:null,candleSeries:null,lines:[],lineMap:new Map(),hub:null,subscribedSymbol:null,candleSubscriptions:[],liveCandle:null,chartHasData:false,chartLastTime:null,pendingLiveCandle:null,liveFrame:null,lastPriceLine:null,lastTickAt:0,alertsEnabled:false,alerted:new Set(),overlay:null,chartZones:[],overlayNodes:new Map(),overlayFrame:null,overlayTimer:null,scanning:false,scanRequested:false,xray:null,lastLivePrice:null,lastTickDirection:'WAITING',lastFlowAt:0,flowEvents:[],tickUiFrame:null,pendingTickUi:null,chartReadyForTicks:false,chartData:[],historyLoading:false,historyReachedStart:false,historyRequestKey:null};
 const candidates={XAUUSD:['XAUUSD'],NAS100:['USTEC','US100','NAS100','NASDAQ100','NDX100','NQ100','NAS100.cash'],US30:['US30','DJI30','DOW30','US30.cash'],USDJPY:['USDJPY'],EURUSD:['EURUSD'],BTCUSD:['BTCUSD']};
 const marketLabel=market=>({XAUUSD:'GOLD · XAUUSD',NAS100:'NASDAQ · NAS100',US30:'DOW JONES · US30',USDJPY:'USDJPY · USD / JPY',EURUSD:'EURUSD · EUR / USD',BTCUSD:'BITCOIN · BTCUSD'})[market]||market;
 async function get(url, timeoutMs = 10000) {
@@ -45,10 +45,14 @@ function queueLiveCandle(price,timestamp){
  if(isNewCandle){
   const bars=state.lastData&&state.lastData.mtfBars&&state.lastData.mtfBars[state.tf]||[];
   const seed=bars.find(bar=>candleEpochSeconds(bar)===time&&[bar.open,bar.high,bar.low,bar.close].every(v=>Number.isFinite(Number(v))));
-  // Never invent a candle's open from its first received tick. That can reverse
-  // its red/green direction versus the provider's completed OHLC candle.
-  if(!seed)return;
-  state.liveCandle={time,open:Number(seed.open),high:Math.max(Number(seed.high),price),low:Math.min(Number(seed.low),price),close:price};
+  if(seed){
+   state.liveCandle={time,open:Number(seed.open),high:Math.max(Number(seed.high),price),low:Math.min(Number(seed.low),price),close:price};
+  }else{
+   // If the page joins mid-candle and the provider has not supplied its open bar,
+   // show a clearly-labelled partial candle from the first tick observed in this tab.
+   // The next tick updates it; the first observed price is not claimed as the true session open.
+   state.liveCandle={time,open:price,high:price,low:price,close:price,partial:true};
+  }
  }else{
   state.liveCandle.high=Math.max(state.liveCandle.high,price);
   state.liveCandle.low=Math.min(state.liveCandle.low,price);
@@ -73,16 +77,36 @@ function notifyNewSetups(results){
   const status=$('alertStatus');if(status)status.textContent='New setup: '+r.type+' · '+new Date().toLocaleTimeString();
  });
 }
+function updateLiveCandleEvent(candle){
+ if(!candle||String(candle.symbol||'').toUpperCase()!==String(state.symbol||'').toUpperCase())return;
+ if(candle.interval!==state.tf||!state.chartReadyForTicks||!state.candleSeries)return;
+ const bar=normalizeHistoryBar(candle);if(!bar)return;
+ const prior=state.chartLastTime;
+ if(prior!==null&&bar.time<prior)return;
+ const closed={time:bar.time,open:bar.open,high:bar.high,low:bar.low,close:bar.close};
+ try{state.candleSeries.update(closed)}catch(error){return}
+ const merged=new Map((state.chartData||[]).map(item=>[item.time,item]));
+ merged.set(closed.time,closed);
+ state.chartData=Array.from(merged.values()).sort((a,b)=>a.time-b.time);
+ state.chartLastTime=Math.max(state.chartLastTime||0,closed.time);
+ state.liveCandle=null;state.pendingLiveCandle=null;
+ if(state.lastPriceLine)state.lastPriceLine.applyOptions({price:closed.close});
+ scheduleChartOverlayRedraw();
+ const status=$('chartStatus');if(status)status.textContent='LIVE CANDLE CLOSED · '+state.tf.toUpperCase();
+ // Re-run ICT analysis after the provider confirms a candle close; never infer a signal from an unfinished bar.
+ if(state.candleCloseScanTimer)clearTimeout(state.candleCloseScanTimer);
+ state.candleCloseScanTimer=setTimeout(()=>{state.candleCloseScanTimer=null;if(!state.scanning)scan(true);else state.scanRequested=true},900);
+}
 async function connectLive(symbol){
  if(!window.signalR||!window.signalR.HubConnectionBuilder){$('feedState').textContent='REST SNAPSHOT · LIVE LIBRARY UNAVAILABLE';return}
  if(!state.hub){
   state.hub=new signalR.HubConnectionBuilder().withUrl('https://biquote.io/hubs/tick').withAutomaticReconnect().build();
   state.hub.on('ReceiveTick',payload=>{(Array.isArray(payload)?payload:[payload]).forEach(updateLiveTick)});
-  state.hub.onreconnecting(()=>{$('feedState').textContent='STREAM RECONNECTING';state.subscribedSymbol=null});
+  state.hub.on('ReceiveCandle',payload=>{(Array.isArray(payload)?payload:[payload]).forEach(updateLiveCandleEvent)});
+  state.hub.onreconnecting(()=>{$('feedState').textContent='STREAM RECONNECTING';state.subscribedSymbol=null;state.candleSubscriptions=[]});
   state.hub.onreconnected(async()=>{state.subscribedSymbol=null;if(state.symbol){try{await connectLive(state.symbol)}catch(error){$('feedState').textContent='STREAM RESUBSCRIBE FAILED · REST SNAPSHOT'}}});
-  state.hub.onclose(()=>{$('feedState').textContent='STREAM OFFLINE · REST SNAPSHOT';state.subscribedSymbol=null});
+  state.hub.onclose(()=>{$('feedState').textContent='STREAM OFFLINE · REST SNAPSHOT';state.subscribedSymbol=null;state.candleSubscriptions=[]});
  }
- if(state.subscribedSymbol===symbol&&state.hub.state===signalR.HubConnectionState.Connected)return;
  if(state.hub.state!==signalR.HubConnectionState.Connected){
   let lastError=null,connected=false;
   for(let attempt=0;attempt<3&&!connected;attempt++){
@@ -92,14 +116,21 @@ async function connectLive(symbol){
   if(!connected)throw new Error('Live tick connection failed after 3 attempts: '+String(lastError&&lastError.message||lastError||'unknown connection error'));
  }
  if(state.subscribedSymbol&&state.subscribedSymbol!==symbol){
-  await state.hub.invoke('Unsubscribe',[state.subscribedSymbol]);
-  state.subscribedSymbol=null;
+  try{await state.hub.invoke('Unsubscribe',[state.subscribedSymbol])}catch(error){}
+  for(const interval of state.candleSubscriptions){try{await state.hub.invoke('UnsubscribeCandles',[state.subscribedSymbol],interval)}catch(error){}}
+  state.subscribedSymbol=null;state.candleSubscriptions=[];
  }
  if(state.subscribedSymbol!==symbol){
   await state.hub.invoke('Subscribe',[symbol]);
   state.subscribedSymbol=symbol;
  }
- $('feedState').textContent='STREAM CONNECTED · WAITING FOR TICK';
+ // Stream provider-confirmed candle closes for every terminal timeframe.
+ for(const interval of ['1m','5m','15m','1h','4h']){
+  if(state.candleSubscriptions.includes(interval))continue;
+  try{await state.hub.invoke('SubscribeCandles',[symbol],interval);state.candleSubscriptions.push(interval)}
+  catch(error){const note=$('feedNote');if(note)note.textContent+=' Candle stream '+interval+' unavailable; live ticks remain active.'}
+ }
+ $('feedState').textContent='LIVE STREAM · TICKS + CANDLES';
 }
 function epochMs(value){
  if(typeof value==='number'&&Number.isFinite(value))return value<1e12?value*1000:value;
