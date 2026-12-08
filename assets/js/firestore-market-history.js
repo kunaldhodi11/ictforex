@@ -59,7 +59,17 @@ try {
         orderBy("time", "desc"),
         limit(Math.min(10000, Math.max(100, Number(pageSize) || 1000)))
       );
-      const snapshot = await getDocs(q);
+      let snapshot = await getDocs(q);
+      if (snapshot.empty && interval !== "1m") {
+        const minuteParent = collection(db, "marketCandles", market, "bars_1m");
+        const minuteQuery = query(minuteParent, where("time", "<", Number(before)), orderBy("time", "desc"), limit(Math.min(10000, Math.max(1000, Number(pageSize) * (TIMEFRAME_SECONDS[interval] / 60)))));
+        snapshot = await getDocs(minuteQuery);
+        const minuteRows = snapshot.docs.map(doc => {
+          const row = doc.data();
+          return { ts: Number(row.time), o: Number(row.open), h: Number(row.high), l: Number(row.low), c: Number(row.close) };
+        }).reverse();
+        return aggregateBars(minuteRows, TIMEFRAME_SECONDS[interval]);
+      }
       return snapshot.docs.map(doc => {
         const row = doc.data();
         return { ts: Number(row.time), o: Number(row.open), h: Number(row.high), l: Number(row.low), c: Number(row.close) };
@@ -74,7 +84,18 @@ try {
       }
       const parent = collection(db, "marketCandles", market, "bars_" + interval);
       const q = query(parent, orderBy("time", "desc"), limit(Math.min(10000, Math.max(100, Number(pageSize) || 1000))));
-      const snapshot = await getDocs(q);
+      let snapshot = await getDocs(q);
+      if (snapshot.empty && interval !== "1m") {
+        const minuteParent = collection(db, "marketCandles", market, "bars_1m");
+        const rawLimit = Math.min(10000, Math.max(1000, Number(pageSize) * (TIMEFRAME_SECONDS[interval] / 60)));
+        const minuteQuery = query(minuteParent, orderBy("time", "desc"), limit(rawLimit));
+        snapshot = await getDocs(minuteQuery);
+        const minuteRows = snapshot.docs.map(doc => {
+          const row = doc.data();
+          return { ts: Number(row.time), o: Number(row.open), h: Number(row.high), l: Number(row.low), c: Number(row.close) };
+        }).reverse();
+        return aggregateBars(minuteRows, TIMEFRAME_SECONDS[interval]);
+      }
       return snapshot.docs.map(doc => {
         const row = doc.data();
         return { ts: Number(row.time), o: Number(row.open), h: Number(row.high), l: Number(row.low), c: Number(row.close) };
