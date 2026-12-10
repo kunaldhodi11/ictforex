@@ -281,7 +281,7 @@ function analyze(bars){
   const sweep=b[si],atr=atrAt(si),tolerance=Math.max(0.01,atr*0.10),penetration=Math.max(0.01,atr*0.02);
   const pools=[];
   const sweepTime=candleEpochSeconds(sweep);
-  const sweepDate=new Date(sweepTime*1000),sweepDay=dayDateKey(sweepDate),sweepWeek=new Date(Date.UTC(sweepDate.getUTCFullYear(),sweepDate.getUTCMonth(),sweepDate.getUTCDate()-((sweepDate.getUTCDay()+6)%7))).toISOString().slice(0,10);
+  const sweepDate=new Date(sweepTime*1000),sweepDay=sweepDate.getUTCFullYear()+'-'+String(sweepDate.getUTCMonth()+1).padStart(2,'0')+'-'+String(sweepDate.getUTCDate()).padStart(2,'0'),sweepWeek=new Date(Date.UTC(sweepDate.getUTCFullYear(),sweepDate.getUTCMonth(),sweepDate.getUTCDate()-((sweepDate.getUTCDay()+6)%7))).toISOString().slice(0,10);
   const eligiblePeriods=periodLiquidity.filter(level=>level.confirmedAt<sweepTime&&(level.type.startsWith('PD')?level.period<sweepDay:level.period<sweepWeek));
   ['PDH','PDL','PWH','PWL'].forEach(type=>{const latest=eligiblePeriods.filter(level=>level.type===type).sort((a,b)=>b.period.localeCompare(a.period))[0];if(!latest)return;
    const alreadyRaided=b.slice(0,si).some(c=>candleEpochSeconds(c)>latest.confirmedAt&&(latest.side==='high'?c.high>latest.price:c.low<latest.price));
@@ -447,7 +447,7 @@ function applyMtfEntryGate(analysis,mtf){
    r.targets=[];r.target=null;r.targetLevels=[];r.noLiquidityTarget=true;
    if(!Number.isFinite(risk)||risk<=0||!Number.isFinite(signalTime))return;
    const levels=[];
-   const signalDate=new Date(signalTime),signalDay=dayDateKey(signalDate),signalWeek=new Date(Date.UTC(signalDate.getUTCFullYear(),signalDate.getUTCMonth(),signalDate.getUTCDate()-((signalDate.getUTCDay()+6)%7))).toISOString().slice(0,10);
+   const signalDate=new Date(signalTime),signalDay=signalDate.getUTCFullYear()+'-'+String(signalDate.getUTCMonth()+1).padStart(2,'0')+'-'+String(signalDate.getUTCDate()).padStart(2,'0'),signalWeek=new Date(Date.UTC(signalDate.getUTCFullYear(),signalDate.getUTCMonth(),signalDate.getUTCDate()-((signalDate.getUTCDay()+6)%7))).toISOString().slice(0,10);
    const priorPeriods=periodLiquidity.filter(level=>level.confirmedAt<signalTime/1000&&(level.type.startsWith('PD')?level.period<signalDay:level.period<signalWeek));
    ['PDH','PDL','PWH','PWL'].forEach(type=>{
     const level=priorPeriods.filter(x=>x.type===type).sort((a,b)=>b.period.localeCompare(a.period))[0];if(!level)return;
