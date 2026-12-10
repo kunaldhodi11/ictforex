@@ -265,11 +265,12 @@ function getConfirmedPeriodLiquidity(hourlyBars){
  return levels;
 }
 function dayDateKey(d){return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}
-function analyze(bars,liquidityContextBars){
+function analyze(bars){
+ const liquidityContextBars=arguments[1];
  const b=bars.filter(x=>!x.isOpen&&[x.open,x.high,x.low,x.close].every(v=>num(v)!==null)&&x.high>=Math.max(x.open,x.close)&&x.low<=Math.min(x.open,x.close)&&x.high>=x.low).sort((a,b)=>candleEpochSeconds(a)-candleEpochSeconds(b));
  if(b.length<25)throw Error('Not enough completed candles for a reliable scan.');
  const last=b[b.length-1],body=c=>Math.abs(c.close-c.open),range=c=>Math.max(c.high-c.low,Number.EPSILON);
- const periodLiquidity=getConfirmedPeriodLiquidity(liquidityContextBars);
+ const periodLiquidity=typeof getConfirmedPeriodLiquidity==='function'?getConfirmedPeriodLiquidity(liquidityContextBars):[];
  const atrAt=i=>avg(b.slice(Math.max(0,i-14),i).map(range));
  // A pivot becomes usable only after its two right-hand candles have closed.
  const pivots=[];
