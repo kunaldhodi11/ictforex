@@ -439,7 +439,7 @@ function applyMtfEntryGate(analysis,mtf){
   return analysis;
  }
  function attachMtfLiquidityTargets(analysis,mtfBars){
-  const periodLiquidity=getConfirmedPeriodLiquidity(mtfBars&&mtfBars['1h']||[]);
+  const periodLiquidity=typeof getConfirmedPeriodLiquidity==='function'?getConfirmedPeriodLiquidity(mtfBars&&mtfBars['1h']||[]):[];
   const diagnostics=analysis.diagnostics||{candidateSetups:analysis.results.length,mtfPassed:analysis.results.length,rejected:{},targetCandidates:analysis.results.length,rejectedNoLiquidityTarget:0,finalSetups:0};
   analysis.results.forEach(r=>{
    const risk=Math.abs(r.entry-r.stop),signalTime=Date.parse(r.time);
