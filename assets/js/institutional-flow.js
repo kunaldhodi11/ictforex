@@ -465,7 +465,7 @@ function applyMtfEntryGate(analysis,mtf){
  const dr=confirmedRange&&confirmedRange.high>confirmedRange.low?confirmedRange:null,drMid=dr?(dr.high+dr.low)/2:null;
  // Classify candle-derived swing pools relative to the latest confirmed dealing range.
  // These are liquidity estimates, not broker order-book or resting-order data.
- const classifyPool=p=>!dr?'UNCLASSIFIED':(p.price>=dr.high-toleranceForRange(dr)&&p.price<=dr.low+toleranceForRange(dr))?'INTERNAL':'EXTERNAL';
+ const classifyPool=p=>!dr?'UNCLASSIFIED':(p.price>=dr.high-toleranceForRange(dr)||p.price<=dr.low+toleranceForRange(dr))?'EXTERNAL':'INTERNAL';
  function toleranceForRange(range){return Math.max(Math.abs(range.high-range.low)*0.02,Math.abs(last.close)*0.00001)}
  const classifiedPools=[...bslPools.map(p=>({...p,classification:classifyPool(p)})),...sslPools.map(p=>({...p,classification:classifyPool(p)}))];
  // An unswept internal swing nearest the current price is only an inducement candidate;
