@@ -12,7 +12,7 @@ function fixture(overrides={}){
   '4h':{structure:'Bullish BOS',bias:'Bullish',xray:{breakSide:'bullish',priorTrend:'Bullish'}},
   '1h':{structure:'Bullish structure',bias:'Bullish',xray:{breakSide:'neutral',priorTrend:'Bullish'}},
   '15m':{xray:{activeZones:[{side:'bullish',low:99.5,high:101.5,state:'FRESH',time:new Date(t('10:00')).toISOString()}]}},
-  '5m':{setups:[{side:'bullish',time:new Date(t('10:10')).toISOString(),zone:[99.75,101.25],evidence:{sweepIndex:10,mssIndex:12}}]}
+  '5m':{confirmations:[{side:'bullish',time:new Date(t('10:10')).toISOString(),zone:[99.75,101.25],evidence:{sweepIndex:10,mssIndex:12}}]}
  };
  return {analysis:{results:[candidate]},mtf:{...mtf,...overrides}};
 }
@@ -27,7 +27,7 @@ run('missing 4H context',{'4h':null},false);
 run('opposing 1H structure',{'1h':{structure:'Bearish BOS',bias:'Bearish',xray:{breakSide:'bearish'}}},false);
 run('no aligned 15M POI',{'15m':{xray:{activeZones:[{side:'bearish',low:99.5,high:101.5,state:'FRESH',time:new Date(t('10:00')).toISOString()}]}}},false);
 run('15M POI not yet confirmed',{'15m':{xray:{activeZones:[{side:'bullish',low:99.5,high:101.5,state:'FRESH',time:new Date(t('10:15')).toISOString()}]}}},false);
-run('no 5M MSS setup',{'5m':{setups:[]}},false);
-run('stale 5M MSS setup',{'5m':{setups:[{side:'bullish',time:new Date(t('10:00')).toISOString(),zone:[99.75,101.25]}]}},false);
-run('5M MSS confirms direction while 1M refines entry',{'5m':{setups:[{side:'bullish',time:new Date(t('10:10')).toISOString(),zone:[103,104],evidence:{sweepIndex:10,mssIndex:12}}]}},true);
-run('5M setup without sweep/MSS evidence rejected',{'5m':{setups:[{side:'bullish',time:new Date(t('10:10')).toISOString(),zone:[99.75,101.25]}]}},false);
+run('no 5M MSS setup',{'5m':{confirmations:[]}},false);
+run('stale 5M MSS setup',{'5m':{confirmations:[{side:'bullish',time:new Date(t('10:00')).toISOString(),zone:[99.75,101.25]}]}},false);
+run('5M MSS confirms direction while 1M refines entry',{'5m':{confirmations:[{side:'bullish',time:new Date(t('10:10')).toISOString(),zone:[103,104],evidence:{sweepIndex:10,mssIndex:12}}]}},true);
+run('5M setup without sweep/MSS evidence rejected',{'5m':{confirmations:[{side:'bullish',time:new Date(t('10:10')).toISOString(),zone:[99.75,101.25]}]}},false);
