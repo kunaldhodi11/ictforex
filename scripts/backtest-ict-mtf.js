@@ -13,9 +13,10 @@ function extract(startMarker, endMarker, label) {
 const num = v => typeof v === 'number' && Number.isFinite(v) ? v : null;
 const avg = xs => xs.reduce((a, b) => a + b, 0) / (xs.length || 1);
 const fmt = v => Number.isFinite(v) ? Number(v).toFixed(2) : '—';
-const analyze = new Function('num', 'avg',
+const candleEpochSeconds = c => { const value = c && (c.openTime ?? c.time ?? c.timestamp ?? c.date ?? c.datetime); const ms = typeof value === 'number' ? (value < 1e12 ? value * 1000 : value) : Date.parse(value); return Number.isFinite(ms) ? Math.floor(ms / 1000) : NaN; };
+const analyze = new Function('num', 'avg', 'candleEpochSeconds',
   extract('function analyze(bars){', '\nfunction applyMtfEntryGate', 'analyze') + '; return analyze;'
-)(num, avg);
+)(num, avg, candleEpochSeconds);
 const applyGate = new Function('',
   extract('function applyMtfEntryGate(analysis,mtf){', '\n function attachMtfLiquidityTargets', 'MTF gate') + '; return applyMtfEntryGate;'
 )();
