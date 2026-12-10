@@ -2,7 +2,7 @@
 // Only canonical 1m candles are stored. Higher timeframes are built from those bars.
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import {
-  getFirestore, collection, query, where, orderBy, limit, getDocs
+  getFirestore, collection, query, where, orderBy, limit, getDocs, startAfter
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -79,12 +79,24 @@ try {
       }
       const seconds = TIMEFRAME_SECONDS[interval];
       const minuteParent = collection(db, "marketCandles", market, "bars_1m");
+      // Firestore caps a single query page at 10,000 documents. Page older
+      // minute candles when a higher-timeframe request needs more than one page.
       const rawLimit = interval === "1m"
         ? Math.min(10000, Math.max(100, Number(pageSize) || 1000))
-        : Math.min(10000, Math.max(1000, Number(pageSize) * (seconds / 60)));
-      const q = query(minuteParent, orderBy("time", "desc"), limit(rawLimit));
-      const snapshot = await getDocs(q);
-      const minuteRows = snapshot.docs.map(doc => {
+        : Math.min(30000, Math.max(1000, Number(pageSize) * (seconds / 60)));
+      const minuteDocs = [];
+      let cursor = null;
+      while (minuteDocs.length < rawLimit) {
+        const remaining = rawLimit - minuteDocs.length;
+        const constraints = [orderBy("time", "desc"), limit(Math.min(10000, remaining))];
+        const q = query(minuteParent, ...(cursor ? [startAfter(cursor), ...constraints] : constraints));
+        const snapshot = await getDocs(q);
+        if (snapshot.empty) break;
+        minuteDocs.push(...snapshot.docs);
+        cursor = snapshot.docs[snapshot.docs.length - 1];
+        if (snapshot.size < Math.min(10000, remaining)) break;
+      }
+      const minuteRows = minuteDocs.map(doc => {
         const row = doc.data();
         return { ts: Number(row.time), o: Number(row.open), h: Number(row.high), l: Number(row.low), c: Number(row.close) };
       }).reverse();
