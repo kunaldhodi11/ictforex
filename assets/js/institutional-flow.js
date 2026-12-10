@@ -242,9 +242,11 @@ function getConfirmedPeriodLiquidity(hourlyBars){
   const add=(map,key,start)=>{let g=map.get(key);if(!g){g={start,rows:[],high:-Infinity,low:Infinity};map.set(key,g)}g.rows.push(c);g.high=Math.max(g.high,c.high);g.low=Math.min(g.low,c.low)};
   add(days,dayKey,dayStart);add(weeks,weekKey,weekStart);
  });
- const lastTime=rows[rows.length-1].time,lastDate=new Date(lastTime*1000);
- const currentDay=dayDateKey(lastDate),currentWeek=new Date(Date.UTC(lastDate.getUTCFullYear(),lastDate.getUTCMonth(),lastDate.getUTCDate()-((lastDate.getUTCDay()+6)%7))).toISOString().slice(0,10);
- const levels=[];
+ const lastDate=new Date(rows[rows.length-1].time*1000),today=dayDateKey(new Date()),latestDataDay=dayDateKey(lastDate);
+ const referenceDay=today>latestDataDay?today:latestDataDay;
+ const referenceWeekDate=new Date(Date.UTC(...referenceDay.split('-').map((v,i)=>i===1?Number(v)-1:Number(v))));
+ const referenceWeek=new Date(Date.UTC(referenceWeekDate.getUTCFullYear(),referenceWeekDate.getUTCMonth(),referenceWeekDate.getUTCDate()-((referenceWeekDate.getUTCDay()+6)%7))).toISOString().slice(0,10);
+ const nowSeconds=Math.floor(Date.now()/1000),levels=[];
  const validCoverage=(g,type)=>{
   const times=g.rows.map(x=>x.time).sort((a,b)=>a-b),first=times[0],last=times[times.length-1];
   if(type==='day'){
@@ -256,12 +258,8 @@ function getConfirmedPeriodLiquidity(hourlyBars){
   for(let i=1;i<times.length;i++)if(times[i]-times[i-1]>72*3600)return false;
   return true;
  };
- const priorDay=Array.from(days.entries()).filter(([key,g])=>key<currentDay&&validCoverage(g,'day')).sort((a,b)=>a[0].localeCompare(b[0])).pop();
- if(priorDay){const [key,g]=priorDay,confirmedAt=Math.max(...g.rows.map(x=>x.time))+3600;
-  if(confirmedAt<=lastTime){levels.push({type:'PDH',side:'high',price:g.high,confirmedAt,period:key});levels.push({type:'PDL',side:'low',price:g.low,confirmedAt,period:key})}}
- const priorWeek=Array.from(weeks.entries()).filter(([key,g])=>key<currentWeek&&validCoverage(g,'week')).sort((a,b)=>a[0].localeCompare(b[0])).pop();
- if(priorWeek){const [key,g]=priorWeek,confirmedAt=Math.max(...g.rows.map(x=>x.time))+3600;
-  if(confirmedAt<=lastTime){levels.push({type:'PWH',side:'high',price:g.high,confirmedAt,period:key});levels.push({type:'PWL',side:'low',price:g.low,confirmedAt,period:key})}}
+ days.forEach((g,key)=>{if(key>=referenceDay||!validCoverage(g,'day'))return;const confirmedAt=Math.max(...g.rows.map(x=>x.time))+3600;if(confirmedAt<=nowSeconds){levels.push({type:'PDH',side:'high',price:g.high,confirmedAt,period:key});levels.push({type:'PDL',side:'low',price:g.low,confirmedAt,period:key})}});
+ weeks.forEach((g,key)=>{if(key>=referenceWeek||!validCoverage(g,'week'))return;const confirmedAt=Math.max(...g.rows.map(x=>x.time))+3600;if(confirmedAt<=nowSeconds){levels.push({type:'PWH',side:'high',price:g.high,confirmedAt,period:key});levels.push({type:'PWL',side:'low',price:g.low,confirmedAt,period:key})}});
  return levels;
 }
 function dayDateKey(d){return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}
@@ -283,9 +281,12 @@ function analyze(bars){
   const sweep=b[si],atr=atrAt(si),tolerance=Math.max(0.01,atr*0.10),penetration=Math.max(0.01,atr*0.02);
   const pools=[];
   const sweepTime=candleEpochSeconds(sweep);
-  periodLiquidity.filter(level=>level.confirmedAt<sweepTime&&
-   !b.slice(0,si).some(c=>candleEpochSeconds(c)>level.confirmedAt&&(level.side==='high'?c.high>level.price:c.low<level.price)))
-   .forEach(level=>pools.push({side:level.side,level:level.price,count:1,kind:level.type,members:[],periodLevel:true,confirmedAt:level.confirmedAt}));
+  const sweepDate=new Date(sweepTime*1000),sweepDay=dayDateKey(sweepDate),sweepWeek=new Date(Date.UTC(sweepDate.getUTCFullYear(),sweepDate.getUTCMonth(),sweepDate.getUTCDate()-((sweepDate.getUTCDay()+6)%7))).toISOString().slice(0,10);
+  const eligiblePeriods=periodLiquidity.filter(level=>level.confirmedAt<sweepTime&&(level.type.startsWith('PD')?level.period<sweepDay:level.period<sweepWeek));
+  ['PDH','PDL','PWH','PWL'].forEach(type=>{const latest=eligiblePeriods.filter(level=>level.type===type).sort((a,b)=>b.period.localeCompare(a.period))[0];if(!latest)return;
+   const alreadyRaided=b.slice(0,si).some(c=>candleEpochSeconds(c)>latest.confirmedAt&&(latest.side==='high'?c.high>latest.price:c.low<latest.price));
+   if(!alreadyRaided)pools.push({side:latest.side,level:latest.price,count:1,kind:latest.type,members:[],periodLevel:true,confirmedAt:latest.confirmedAt});
+  });
   for(const side of ['high','low']){
    const eligible=pivots.filter(p=>p.side===side&&p.confirmedAt<si&&p.index>=Math.max(0,si-40));
    const used=new Set();
@@ -446,16 +447,14 @@ function applyMtfEntryGate(analysis,mtf){
    r.targets=[];r.target=null;r.targetLevels=[];r.noLiquidityTarget=true;
    if(!Number.isFinite(risk)||risk<=0||!Number.isFinite(signalTime))return;
    const levels=[];
-   periodLiquidity.forEach(level=>{
-    const correctSide=r.side==='bullish'?level.side==='high':level.side==='low';
-    if(!correctSide||level.confirmedAt>=signalTime*0.001)return;
-    const alreadyRaided=(mtfBars['1h']||[]).some(c=>{
-     const t=candleEpochSeconds(c);return Number.isFinite(t)&&t>level.confirmedAt&&t<signalTime/1000&&
-      (level.side==='high'?Number(c.high)>level.price:Number(c.low)<level.price);
-    });
+   const signalDate=new Date(signalTime),signalDay=dayDateKey(signalDate),signalWeek=new Date(Date.UTC(signalDate.getUTCFullYear(),signalDate.getUTCMonth(),signalDate.getUTCDate()-((signalDate.getUTCDay()+6)%7))).toISOString().slice(0,10);
+   const priorPeriods=periodLiquidity.filter(level=>level.confirmedAt<signalTime/1000&&(level.type.startsWith('PD')?level.period<signalDay:level.period<signalWeek));
+   ['PDH','PDL','PWH','PWL'].forEach(type=>{
+    const level=priorPeriods.filter(x=>x.type===type).sort((a,b)=>b.period.localeCompare(a.period))[0];if(!level)return;
+    const correctSide=r.side==='bullish'?level.side==='high':level.side==='low';if(!correctSide)return;
+    const alreadyRaided=(mtfBars['1h']||[]).some(c=>{const t=candleEpochSeconds(c);return Number.isFinite(t)&&t>level.confirmedAt&&t<signalTime/1000&&(level.side==='high'?Number(c.high)>level.price:Number(c.low)<level.price)});
     const rr=Math.abs(level.price-r.entry)/risk;
-    if(!alreadyRaided&&(r.side==='bullish'?level.price>r.entry:level.price<r.entry)&&rr>=2&&rr<=15)
-     levels.push({price:level.price,tf:level.type,rr,confirmedAt:level.confirmedAt});
+    if(!alreadyRaided&&(r.side==='bullish'?level.price>r.entry:level.price<r.entry)&&rr>=2&&rr<=15)levels.push({price:level.price,tf:level.type,rr,confirmedAt:level.confirmedAt});
    });
    ['1m','5m','15m','1h','4h'].forEach(tf=>{
     const raw=mtfBars[tf]||[],b=raw.filter(x=>!x.isOpen&&[x.open,x.high,x.low,x.close].every(v=>num(v)!==null)&&Number.isFinite(Date.parse(x.openTime))).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
