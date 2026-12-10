@@ -960,7 +960,7 @@ async function waitForFirestoreHistory(timeoutMs=5000){
 async function scanMarket(market){
   const selectedTf=state.tf;
   const symbol=await resolveSymbol(market),intervals=['1m','5m','15m','1h','4h'];
- const candleLimits={'1m':1000,'5m':288,'15m':192,'1h':168,'4h':180};
+ const candleLimits={'1m':1000,'5m':288,'15m':192,'1h':360,'4h':180};
  const responses=await Promise.all([get(API+'/'+encodeURIComponent(symbol)),...intervals.map(tf=>get(API+'/'+encodeURIComponent(symbol)+'/ohlc?interval='+tf+'&limit='+candleLimits[tf]).catch(err=>({_error:err.message,bars:[]})))]);
  const tick=responses[0],mtf={},mtfStatus={};let selectedBars=[];
  const mtfBars={};
