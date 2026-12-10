@@ -237,7 +237,7 @@ function getConfirmedPeriodLiquidity(hourlyBars){
   const d=new Date(c.time*1000),dayStart=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())/1000;
   const weekDate=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-((d.getUTCDay()+6)%7)));
   const weekStart=weekDate.getTime()/1000;
-  const dayKey=weekDateKey(dayDateKey(d));
+  const dayKey=dayDateKey(d);
   const weekKey=weekDate.toISOString().slice(0,10);
   const add=(map,key,start)=>{let g=map.get(key);if(!g){g={start,rows:[],high:-Infinity,low:Infinity};map.set(key,g)}g.rows.push(c);g.high=Math.max(g.high,c.high);g.low=Math.min(g.low,c.low)};
   add(days,dayKey,dayStart);add(weeks,weekKey,weekStart);
@@ -256,22 +256,15 @@ function getConfirmedPeriodLiquidity(hourlyBars){
   for(let i=1;i<times.length;i++)if(times[i]-times[i-1]>72*3600)return false;
   return true;
  };
- days.forEach((g,key)=>{
-  if(key>=currentDay||!validCoverage(g,'day'))return;
-  const confirmedAt=Math.max(...g.rows.map(x=>x.time))+3600;
-  if(confirmedAt<=lastTime)levels.push({type:'PDH',side:'high',price:g.high,confirmedAt,period:key});
-  if(confirmedAt<=lastTime)levels.push({type:'PDL',side:'low',price:g.low,confirmedAt,period:key});
- });
- weeks.forEach((g,key)=>{
-  if(key>=currentWeek||!validCoverage(g,'week'))return;
-  const confirmedAt=Math.max(...g.rows.map(x=>x.time))+3600;
-  if(confirmedAt<=lastTime)levels.push({type:'PWH',side:'high',price:g.high,confirmedAt,period:key});
-  if(confirmedAt<=lastTime)levels.push({type:'PWL',side:'low',price:g.low,confirmedAt,period:key});
- });
+ const priorDay=Array.from(days.entries()).filter(([key,g])=>key<currentDay&&validCoverage(g,'day')).sort((a,b)=>a[0].localeCompare(b[0])).pop();
+ if(priorDay){const [key,g]=priorDay,confirmedAt=Math.max(...g.rows.map(x=>x.time))+3600;
+  if(confirmedAt<=lastTime){levels.push({type:'PDH',side:'high',price:g.high,confirmedAt,period:key});levels.push({type:'PDL',side:'low',price:g.low,confirmedAt,period:key})}}
+ const priorWeek=Array.from(weeks.entries()).filter(([key,g])=>key<currentWeek&&validCoverage(g,'week')).sort((a,b)=>a[0].localeCompare(b[0])).pop();
+ if(priorWeek){const [key,g]=priorWeek,confirmedAt=Math.max(...g.rows.map(x=>x.time))+3600;
+  if(confirmedAt<=lastTime){levels.push({type:'PWH',side:'high',price:g.high,confirmedAt,period:key});levels.push({type:'PWL',side:'low',price:g.low,confirmedAt,period:key})}}
  return levels;
 }
 function dayDateKey(d){return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}
-function weekDateKey(dayKey){return dayKey}
 function analyze(bars,liquidityContextBars){
  const b=bars.filter(x=>!x.isOpen&&[x.open,x.high,x.low,x.close].every(v=>num(v)!==null)&&x.high>=Math.max(x.open,x.close)&&x.low<=Math.min(x.open,x.close)&&x.high>=x.low).sort((a,b)=>candleEpochSeconds(a)-candleEpochSeconds(b));
  if(b.length<25)throw Error('Not enough completed candles for a reliable scan.');
@@ -378,7 +371,7 @@ function analyze(bars,liquidityContextBars){
   results.push({
    side,type:confirmed.zoneType+' · '+(side==='bullish'?'Bullish':'Bearish')+' MSS setup',
    zone:confirmed.zone,entry,stop,target:finalTarget,targets:targetLadder,
-   targetSource:'Confirmed opposing swing-liquidity ladder · nearest valid pool first',
+   targetSource:'Confirmed opposing liquidity ladder (swing + PDH/PDL/PWH/PWL) · nearest valid pool first',
    rr:'1:'+(Math.abs(finalTarget-entry)/risk).toFixed(1),
    score:Math.min(95,78+(touched?3:0)),status,lifecycle:status,
    reason:'Confirmed sequence: '+pool.kind+' raid/reclaim → displacement (body/range '+(body(confirmed.impulse)/range(confirmed.impulse)).toFixed(2)+') → close through confirmed market structure → '+confirmed.zoneType+'. '+(touched?'Price has revisited the zone.':'Awaiting a retracement; no fill is implied.'),
@@ -488,7 +481,7 @@ function applyMtfEntryGate(analysis,mtf){
     return;
    }
    r.targets=chosen.map(x=>x.price);r.target=r.targets[0];r.noLiquidityTarget=false;
-   r.targetSource='Unraided, past-confirmed opposing swing liquidity only: '+chosen.map(x=>x.tf.toUpperCase()).join(' → ');
+   r.targetSource='Unraided, past-confirmed opposing liquidity: '+chosen.map(x=>x.tf.toUpperCase()).join(' → ');
    r.targetLevels=chosen.map(x=>({price:x.price,timeframe:x.tf,rr:'1:'+x.rr.toFixed(1)}));
    r.rr='1:'+(Math.abs(r.target-r.entry)/risk).toFixed(1);
   });
