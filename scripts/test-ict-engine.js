@@ -4,9 +4,10 @@ const source=fs.readFileSync('assets/js/institutional-flow.js','utf8');
 const start=source.indexOf('function analyze(bars){');
 const end=source.indexOf('\nfunction applyMtfEntryGate',start);
 if(start<0||end<0)throw new Error('ICT analyze extraction failed');
-const analyze=new Function('num','avg',source.slice(start,end)+'; return analyze;')(
+const analyze=new Function('num','avg','candleEpochSeconds',source.slice(start,end)+'; return analyze;')(
  v=>typeof v==='number'&&Number.isFinite(v)?v:null,
- xs=>xs.reduce((a,b)=>a+b,0)/(xs.length||1)
+ xs=>xs.reduce((a,b)=>a+b,0)/(xs.length||1),
+ c=>{const value=c&&(c.openTime??c.time??c.timestamp??c.date??c.datetime);const ms=typeof value==='number'?value*1000:Date.parse(value);return Number.isFinite(ms)?Math.floor(ms/1000):NaN}
 );
 function fixture({equalLows=false,target=true,pool=true}={}){
  const bars=Array.from({length:70},(_,i)=>({
