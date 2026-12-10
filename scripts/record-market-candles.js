@@ -165,30 +165,24 @@ async function writeNewBars(db, market, symbol, timeframe, bars) {
 async function recordMarket(db, market, aliases, activeNames, startedAt) {
   const symbol = await resolveSymbol(market, aliases, activeNames);
   const nowSeconds = Math.floor(Date.now() / 1000);
-  const saved = {};
-  const results = await Promise.allSettled(Object.entries(TIMEFRAMES).map(async ([timeframe, seconds]) => {
-    const payload = await fetchJson(
-      API + "/" + encodeURIComponent(symbol) + "/ohlc?interval=" + timeframe + "&limit=" + HISTORY_LIMIT
-    );
-    const rows = Array.isArray(payload) ? payload : (payload.bars || payload.data || payload.candles || []);
-    if (!Array.isArray(rows) || !rows.length) throw new Error("No " + timeframe + " OHLC bars returned for " + market);
-    const bars = rows.map((row) => normalizeBar(row, nowSeconds, seconds))
-      .filter(Boolean)
-      .sort((a, b) => a.time - b.time);
-    if (!bars.length) return 0;
-    return writeNewBars(db, market, symbol, timeframe, bars);
-  }));
-  let failures = 0;
-  results.forEach((result, index) => {
-    const timeframe = Object.keys(TIMEFRAMES)[index];
-    if (result.status === "fulfilled") saved[timeframe] = result.value;
-    else {
-      failures += 1;
-      saved[timeframe] = { error: result.reason && result.reason.message ? result.reason.message : String(result.reason) };
-      log("Timeframe recording failed", { market, symbol, timeframe, error: saved[timeframe].error });
-    }
-  });
-  if (failures === Object.keys(TIMEFRAMES).length) throw new Error("No timeframe history could be recorded for " + market);
+  const timeframe = "1m";
+  const seconds = TIMEFRAMES[timeframe];
+  const payload = await fetchJson(
+    API + "/" + encodeURIComponent(symbol) + "/ohlc?interval=1m&limit=" + HISTORY_LIMIT
+  );
+  const rows = Array.isArray(payload) ? payload : (payload.bars || payload.data || payload.candles || []);
+  if (!Array.isArray(rows) || !rows.length) {
+    throw new Error("No 1m OHLC bars returned for " + market);
+  }
+  const bars = rows.map((row) => normalizeBar(row, nowSeconds, seconds))
+    .filter(Boolean)
+    .sort((a, b) => a.time - b.time);
+  if (!bars.length) throw new Error("No completed 1m candles returned for " + market);
+
+  // Store only canonical 1m candles. The browser derives 5m/15m/1h/4h
+  // from this collection, avoiding five duplicate Firestore write streams.
+  const written = await writeNewBars(db, market, symbol, timeframe, bars);
+  const saved = { "1m": written, "5m": "derived from 1m", "15m": "derived from 1m", "1h": "derived from 1m", "4h": "derived from 1m" };
   log("Market recorder result", { market, symbol, saved });
   return saved;
 }
