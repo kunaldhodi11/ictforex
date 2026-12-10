@@ -52,30 +52,23 @@ try {
       if (!Object.prototype.hasOwnProperty.call(TIMEFRAME_SECONDS, interval)) {
         throw new Error("Unsupported timeframe history request.");
       }
-      const parent = collection(db, "marketCandles", market, "bars_" + interval);
+      const seconds = TIMEFRAME_SECONDS[interval];
+      const minuteParent = collection(db, "marketCandles", market, "bars_1m");
+      const rawLimit = interval === "1m"
+        ? Math.min(10000, Math.max(100, Number(pageSize) || 1000))
+        : Math.min(10000, Math.max(1000, Number(pageSize) * (seconds / 60)));
       const q = query(
-        parent,
+        minuteParent,
         where("time", "<", Number(before)),
         orderBy("time", "desc"),
-        limit(Math.min(10000, Math.max(100, Number(pageSize) || 1000)))
+        limit(rawLimit)
       );
-      let snapshot;
-      try { snapshot = await getDocs(q); }
-      catch (error) { if (interval === "1m") throw error; snapshot = null; }
-      if ((!snapshot || snapshot.empty) && interval !== "1m") {
-        const minuteParent = collection(db, "marketCandles", market, "bars_1m");
-        const minuteQuery = query(minuteParent, where("time", "<", Number(before)), orderBy("time", "desc"), limit(Math.min(10000, Math.max(1000, Number(pageSize) * (TIMEFRAME_SECONDS[interval] / 60)))));
-        snapshot = await getDocs(minuteQuery);
-        const minuteRows = snapshot.docs.map(doc => {
-          const row = doc.data();
-          return { ts: Number(row.time), o: Number(row.open), h: Number(row.high), l: Number(row.low), c: Number(row.close) };
-        }).reverse();
-        return aggregateBars(minuteRows, TIMEFRAME_SECONDS[interval]);
-      }
-      return snapshot.docs.map(doc => {
+      const snapshot = await getDocs(q);
+      const minuteRows = snapshot.docs.map(doc => {
         const row = doc.data();
         return { ts: Number(row.time), o: Number(row.open), h: Number(row.high), l: Number(row.low), c: Number(row.close) };
       }).reverse();
+      return interval === "1m" ? minuteRows : aggregateBars(minuteRows, seconds);
     },
     async fetchRecent({ market, interval = "1m", limit: pageSize = 1000 }) {
       if (!/^(XAUUSD|NAS100|US30|USDJPY|EURUSD|BTCUSD)$/.test(String(market))) {
@@ -84,26 +77,18 @@ try {
       if (!Object.prototype.hasOwnProperty.call(TIMEFRAME_SECONDS, interval)) {
         throw new Error("Unsupported timeframe history request.");
       }
-      const parent = collection(db, "marketCandles", market, "bars_" + interval);
-      const q = query(parent, orderBy("time", "desc"), limit(Math.min(10000, Math.max(100, Number(pageSize) || 1000))));
-      let snapshot;
-      try { snapshot = await getDocs(q); }
-      catch (error) { if (interval === "1m") throw error; snapshot = null; }
-      if ((!snapshot || snapshot.empty) && interval !== "1m") {
-        const minuteParent = collection(db, "marketCandles", market, "bars_1m");
-        const rawLimit = Math.min(10000, Math.max(1000, Number(pageSize) * (TIMEFRAME_SECONDS[interval] / 60)));
-        const minuteQuery = query(minuteParent, orderBy("time", "desc"), limit(rawLimit));
-        snapshot = await getDocs(minuteQuery);
-        const minuteRows = snapshot.docs.map(doc => {
-          const row = doc.data();
-          return { ts: Number(row.time), o: Number(row.open), h: Number(row.high), l: Number(row.low), c: Number(row.close) };
-        }).reverse();
-        return aggregateBars(minuteRows, TIMEFRAME_SECONDS[interval]);
-      }
-      return snapshot.docs.map(doc => {
+      const seconds = TIMEFRAME_SECONDS[interval];
+      const minuteParent = collection(db, "marketCandles", market, "bars_1m");
+      const rawLimit = interval === "1m"
+        ? Math.min(10000, Math.max(100, Number(pageSize) || 1000))
+        : Math.min(10000, Math.max(1000, Number(pageSize) * (seconds / 60)));
+      const q = query(minuteParent, orderBy("time", "desc"), limit(rawLimit));
+      const snapshot = await getDocs(q);
+      const minuteRows = snapshot.docs.map(doc => {
         const row = doc.data();
         return { ts: Number(row.time), o: Number(row.open), h: Number(row.high), l: Number(row.low), c: Number(row.close) };
       }).reverse();
+      return interval === "1m" ? minuteRows : aggregateBars(minuteRows, seconds);
     }
   };
   window.dispatchEvent(new CustomEvent("ict-firestore-history-ready"));
