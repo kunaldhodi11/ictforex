@@ -228,10 +228,55 @@ async function resolveSymbol(market){
  throw Error('No supported '+market+' symbol was found in the free feed. Checked: '+aliases.join(', ')+'.');
 }
 function avg(a){return a.reduce((s,x)=>s+x,0)/(a.length||1)}
-function analyze(bars){
+function getConfirmedPeriodLiquidity(hourlyBars){
+ const rows=(hourlyBars||[]).filter(c=>!c.isOpen&&[c.open,c.high,c.low,c.close].every(v=>num(v)!==null)&&c.high>=Math.max(c.open,c.close)&&c.low<=Math.min(c.open,c.close)&&c.high>=c.low)
+  .map(c=>({time:candleEpochSeconds(c),high:Number(c.high),low:Number(c.low)})).filter(c=>Number.isFinite(c.time)).sort((a,b)=>a.time-b.time);
+ if(!rows.length)return [];
+ const days=new Map(),weeks=new Map();
+ rows.forEach(c=>{
+  const d=new Date(c.time*1000),dayStart=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())/1000;
+  const weekDate=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-((d.getUTCDay()+6)%7)));
+  const weekStart=weekDate.getTime()/1000;
+  const dayKey=weekDateKey(dayDateKey(d));
+  const weekKey=weekDate.toISOString().slice(0,10);
+  const add=(map,key,start)=>{let g=map.get(key);if(!g){g={start,rows:[],high:-Infinity,low:Infinity};map.set(key,g)}g.rows.push(c);g.high=Math.max(g.high,c.high);g.low=Math.min(g.low,c.low)};
+  add(days,dayKey,dayStart);add(weeks,weekKey,weekStart);
+ });
+ const lastTime=rows[rows.length-1].time,lastDate=new Date(lastTime*1000);
+ const currentDay=dayDateKey(lastDate),currentWeek=new Date(Date.UTC(lastDate.getUTCFullYear(),lastDate.getUTCMonth(),lastDate.getUTCDate()-((lastDate.getUTCDay()+6)%7))).toISOString().slice(0,10);
+ const levels=[];
+ const validCoverage=(g,type)=>{
+  const times=g.rows.map(x=>x.time).sort((a,b)=>a-b),first=times[0],last=times[times.length-1];
+  if(type==='day'){
+   if(times.length<20||first>g.start+2*3600||last<g.start+20*3600)return false;
+   for(let i=1;i<times.length;i++)if(times[i]-times[i-1]>3*3600)return false;
+   return true;
+  }
+  if(times.length<100||first>g.start+2*3600||last<g.start+4*86400+20*3600)return false;
+  for(let i=1;i<times.length;i++)if(times[i]-times[i-1]>72*3600)return false;
+  return true;
+ };
+ days.forEach((g,key)=>{
+  if(key>=currentDay||!validCoverage(g,'day'))return;
+  const confirmedAt=Math.max(...g.rows.map(x=>x.time))+3600;
+  if(confirmedAt<=lastTime)levels.push({type:'PDH',side:'high',price:g.high,confirmedAt,period:key});
+  if(confirmedAt<=lastTime)levels.push({type:'PDL',side:'low',price:g.low,confirmedAt,period:key});
+ });
+ weeks.forEach((g,key)=>{
+  if(key>=currentWeek||!validCoverage(g,'week'))return;
+  const confirmedAt=Math.max(...g.rows.map(x=>x.time))+3600;
+  if(confirmedAt<=lastTime)levels.push({type:'PWH',side:'high',price:g.high,confirmedAt,period:key});
+  if(confirmedAt<=lastTime)levels.push({type:'PWL',side:'low',price:g.low,confirmedAt,period:key});
+ });
+ return levels;
+}
+function dayDateKey(d){return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}
+function weekDateKey(dayKey){return dayKey}
+function analyze(bars,liquidityContextBars){
  const b=bars.filter(x=>!x.isOpen&&[x.open,x.high,x.low,x.close].every(v=>num(v)!==null)&&x.high>=Math.max(x.open,x.close)&&x.low<=Math.min(x.open,x.close)&&x.high>=x.low).sort((a,b)=>candleEpochSeconds(a)-candleEpochSeconds(b));
  if(b.length<25)throw Error('Not enough completed candles for a reliable scan.');
  const last=b[b.length-1],body=c=>Math.abs(c.close-c.open),range=c=>Math.max(c.high-c.low,Number.EPSILON);
+ const periodLiquidity=getConfirmedPeriodLiquidity(liquidityContextBars);
  const atrAt=i=>avg(b.slice(Math.max(0,i-14),i).map(range));
  // A pivot becomes usable only after its two right-hand candles have closed.
  const pivots=[];
@@ -243,6 +288,10 @@ function analyze(bars){
  for(let si=lookbackStart;si<b.length-2;si++){
   const sweep=b[si],atr=atrAt(si),tolerance=Math.max(0.01,atr*0.10),penetration=Math.max(0.01,atr*0.02);
   const pools=[];
+  const sweepTime=candleEpochSeconds(sweep);
+  periodLiquidity.filter(level=>level.confirmedAt<sweepTime&&
+   !b.slice(0,si).some(c=>candleEpochSeconds(c)>level.confirmedAt&&(level.side==='high'?c.high>level.price:c.low<level.price)))
+   .forEach(level=>pools.push({side:level.side,level:level.price,count:1,kind:level.type,members:[],periodLevel:true,confirmedAt:level.confirmedAt}));
   for(const side of ['high','low']){
    const eligible=pivots.filter(p=>p.side===side&&p.confirmedAt<si&&p.index>=Math.max(0,si-40));
    const used=new Set();
@@ -396,12 +445,24 @@ function applyMtfEntryGate(analysis,mtf){
   return analysis;
  }
  function attachMtfLiquidityTargets(analysis,mtfBars){
+  const periodLiquidity=getConfirmedPeriodLiquidity(mtfBars&&mtfBars['1h']||[]);
   const diagnostics=analysis.diagnostics||{candidateSetups:analysis.results.length,mtfPassed:analysis.results.length,rejected:{},targetCandidates:analysis.results.length,rejectedNoLiquidityTarget:0,finalSetups:0};
   analysis.results.forEach(r=>{
    const risk=Math.abs(r.entry-r.stop),signalTime=Date.parse(r.time);
    r.targets=[];r.target=null;r.targetLevels=[];r.noLiquidityTarget=true;
    if(!Number.isFinite(risk)||risk<=0||!Number.isFinite(signalTime))return;
    const levels=[];
+   periodLiquidity.forEach(level=>{
+    const correctSide=r.side==='bullish'?level.side==='high':level.side==='low';
+    if(!correctSide||level.confirmedAt>=signalTime*0.001)return;
+    const alreadyRaided=(mtfBars['1h']||[]).some(c=>{
+     const t=candleEpochSeconds(c);return Number.isFinite(t)&&t>level.confirmedAt&&t<signalTime/1000&&
+      (level.side==='high'?Number(c.high)>level.price:Number(c.low)<level.price);
+    });
+    const rr=Math.abs(level.price-r.entry)/risk;
+    if(!alreadyRaided&&(r.side==='bullish'?level.price>r.entry:level.price<r.entry)&&rr>=2&&rr<=15)
+     levels.push({price:level.price,tf:level.type,rr,confirmedAt:level.confirmedAt});
+   });
    ['1m','5m','15m','1h','4h'].forEach(tf=>{
     const raw=mtfBars[tf]||[],b=raw.filter(x=>!x.isOpen&&[x.open,x.high,x.low,x.close].every(v=>num(v)!==null)&&Number.isFinite(Date.parse(x.openTime))).sort((a,b)=>Date.parse(a.openTime)-Date.parse(b.openTime));
     for(let i=2;i<b.length-3;i++){
@@ -937,7 +998,7 @@ async function scanMarket(market){
   }
  });
  if(!selectedBars.length)throw Error('Selected '+selectedTf.toUpperCase()+' timeframe candles are unavailable for '+market+'. '+(mtfStatus[selectedTf]&&mtfStatus[selectedTf].reason||''));
- const analysis=attachMtfLiquidityTargets(applyMtfEntryGate(analyze(selectedBars),mtf),mtfBars);
+ const analysis=attachMtfLiquidityTargets(applyMtfEntryGate(analyze(selectedBars,mtfBars['1h']),mtf),mtfBars);
  // Never publish actionable setups from an old quote or a closed session.
  if(tickIsStale(tick)||tick.marketState==='closed'){
   analysis.results=[];
