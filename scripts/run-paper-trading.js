@@ -94,7 +94,7 @@ async function fetchProviderBars(symbol,tf,limit) {
   for(const row of rows){
     const rawTime=row.openTime??row.time??row.timestamp??row.date??row.datetime;
     let time=typeof rawTime==='number'?Math.floor(rawTime>1e12?rawTime/1000:rawTime):NaN;
-    if(!Number.isFinite(time)&&typeof rawTime==='string')time=/^\\d+(?:\\.\\d+)?$/.test(rawTime.trim())?Math.floor(Number(rawTime)):Math.floor(Date.parse(rawTime)/1000);
+    if(!Number.isFinite(time)&&typeof rawTime==='string')time=/^\d+(?:\.\d+)?$/.test(rawTime.trim())?Math.floor(Number(rawTime)):Math.floor(Date.parse(rawTime)/1000);
     const open=Number(row.open??row.o),high=Number(row.high??row.h),low=Number(row.low??row.l),close=Number(row.close??row.c);
     if(!Number.isFinite(time)||![open,high,low,close].every(Number.isFinite)||high<Math.max(open,close)||low>Math.min(open,close)||high<low)continue;
     const isOpen=typeof row.isOpen==='boolean'?row.isOpen:time+seconds>now-3;
