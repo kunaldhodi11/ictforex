@@ -35,6 +35,7 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: node scripts/record-market-candles.js
 
+# Paper-trading tracker is executed after the candle recorder in the same scheduled cycle.
       - name: Run automatic ICT paper-trading tracker
         env:
           FIREBASE_PROJECT_ID: ict-forex
