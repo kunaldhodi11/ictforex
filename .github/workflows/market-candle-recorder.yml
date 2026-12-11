@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'scripts/run-paper-trading.js'
+      - 'scripts/record-market-candles.js'
+      - '.github/workflows/market-candle-recorder.yml'
   schedule:
     # GitHub Actions schedules have a 5-minute minimum. Offset from the top of the hour.
     - cron: "2-59/5 * * * *"
