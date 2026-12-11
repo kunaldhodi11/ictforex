@@ -9,6 +9,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Public read-only simulated trade ledger; only the Admin SDK background tracker writes.
+    match /paperTrades/{market}/trades/{tradeId} {
+      allow read: if market in ['XAUUSD', 'NAS100', 'US30', 'USDJPY', 'EURUSD', 'BTCUSD'];
+      allow write: if false;
+    }
+
     // Private account data: only the account owner can read it.
     match /users/{userId} {
       allow read: if request.auth != null && request.auth.uid == userId;
