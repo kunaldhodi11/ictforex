@@ -4,6 +4,7 @@
  * Runs after the server-side candle recorder in GitHub Actions.
  * Uses strategy functions extracted from institutional-flow.js.
  * No broker connection or order execution.
+ * Triggered by scheduled runs and paper-engine updates.
  */
 const admin = require('firebase-admin');
 const crypto = require('node:crypto');
