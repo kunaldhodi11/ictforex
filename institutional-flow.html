@@ -374,6 +374,39 @@
     </div>
   </section>
 
+  <!-- PAPER TRADING PERFORMANCE & HISTORY -->
+  <section class="board panel" id="paper-trade-history" style="margin:0 0 20px;padding:18px;border:1px solid rgba(217,180,95,.28);background:linear-gradient(145deg,rgba(24,21,14,.96),rgba(10,12,16,.96));">
+    <div class="section-head" style="align-items:center;gap:12px;flex-wrap:wrap;">
+      <div>
+        <div class="eyebrow" style="color:#d9b45f;">03 / AUTOMATIC PAPER TRADING</div>
+        <h2 style="margin:4px 0;">Trade History & Performance</h2>
+        <p style="margin:4px 0 0;color:#aab2c0;">Strategy-generated simulated trades · no broker orders · results from recorded 1-minute candles.</p>
+      </div>
+      <button id="paperHistoryRefresh" class="refresh" type="button">↻ Refresh history</button>
+    </div>
+    <div class="stats" style="margin:14px 0;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));">
+      <article><small>TOTAL TRADES</small><b id="paperTotalTrades">—</b><span>All statuses</span></article>
+      <article><small>WIN RATE</small><b id="paperWinRate">—</b><span id="paperClosedCount">Closed trades</span></article>
+      <article><small>PROFIT (PRICE PTS)</small><b id="paperGrossProfit" style="color:#22c98a;">—</b><span>Winning trades only</span></article>
+      <article><small>LOSS (PRICE PTS)</small><b id="paperGrossLoss" style="color:#ff647c;">—</b><span>Loss magnitude</span></article>
+      <article><small>NET (PRICE PTS)</small><b id="paperNetPnl">—</b><span id="paperNetR">Net R multiple</span></article>
+      <article><small>OPEN / WAITING</small><b id="paperActiveTrades">—</b><span>Pending + filled</span></article>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;">
+      <b style="color:#f0d28a;">Recent trade records</b>
+      <small id="paperHistoryStatus" style="color:#9aa4b2;">Connecting to paper-trade ledger…</small>
+    </div>
+    <div style="overflow-x:auto;border:1px solid rgba(217,180,95,.16);border-radius:10px;">
+      <table style="width:100%;min-width:980px;border-collapse:collapse;font-size:12px;">
+        <thead><tr style="color:#d9b45f;background:rgba(217,180,95,.07);text-align:left;">
+          <th style="padding:10px;">DATE / TIME</th><th>MARKET</th><th>SIDE</th><th>ENTRY</th><th>STOP</th><th>TARGET</th><th>EXIT</th><th>STATUS</th><th>P/L PTS</th><th>R</th>
+        </tr></thead>
+        <tbody id="paperTradeRows"><tr><td colspan="10" style="padding:18px;text-align:center;color:#9aa4b2;">Waiting for trade history…</td></tr></tbody>
+      </table>
+    </div>
+    <p style="margin:10px 0 0;color:#8f9aaa;font-size:11px;line-height:1.5;">P/L is shown in price points and R multiples, not account-currency profit. Lot size, spread, commission and slippage are not included. Historical candle ambiguity is resolved conservatively: stop-loss is counted first if SL and TP fall inside the same candle.</p>
+  </section>
+
   <!-- 6. SECTION 01: RANKED BULLISH & BEARISH OPPORTUNITIES -->
   <section class="board" style="margin-bottom:20px;">
     <div class="section-head">
