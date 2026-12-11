@@ -35,7 +35,7 @@ function buildStrategy() {
     extract('function getConfirmedPeriodLiquidity(hourlyBars){', '\nfunction dayDateKey', 'period liquidity'),
     extract('function analyze(bars){', '\nfunction applyMtfEntryGate', 'analyze'),
     extract('function applyMtfEntryGate(analysis,mtf){', '\n function attachMtfLiquidityTargets', 'MTF gate'),
-    extract('function attachMtfLiquidityTargets(analysis,mtfBars){', '\nfunction getMarketXray', 'liquidity targets'),
+    extract('function attachMtfLiquidityTargets(analysis,mtfBars){', '\n function getMarketXray', 'liquidity targets'),
     extract('function getMarketXray(bars){', '\nfunction addXrayEvent', 'market X-ray')
   ].join('\n');
   return new Function(helpers + '\n' + functions + '\nreturn {analyze,applyMtfEntryGate,attachMtfLiquidityTargets,getMarketXray};')();
