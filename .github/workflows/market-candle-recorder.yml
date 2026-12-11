@@ -40,6 +40,7 @@ jobs:
 
 # Paper-trading tracker is executed after the candle recorder in the same scheduled cycle.
       - name: Run automatic ICT paper-trading tracker
+        if: always()
         env:
           FIREBASE_PROJECT_ID: ict-forex
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
