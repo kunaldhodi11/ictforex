@@ -1135,5 +1135,59 @@ function refreshFeedFreshness(){
 }
 updateChartClock();updateCandleTimer();setInterval(updateChartClock,1000);setInterval(updateCandleTimer,1000);setInterval(refreshFeedFreshness,5000);setInterval(pollLiveQuote,2000);
 ensureChartLibrary().then(()=>{initChart();const status=$('chartStatus');if(status)status.textContent=state.lastData?'CHART READY · DATA LOADED':'CHART READY · WAITING FOR DATA';if(state.lastData){const bars=state.lastData.mtfBars&&state.lastData.mtfBars[state.tf]&&state.lastData.mtfBars[state.tf].length?state.lastData.mtfBars[state.tf]:state.lastData.analysis.bars;drawChart(bars,state.tf==='1m'?state.lastData.analysis.results:[])}}).catch(e=>{const status=$('chartStatus'),foot=$('chartFoot');if(status)status.textContent='CHART LIBRARY ERROR';if(foot)foot.textContent=e.message});
+async function loadPaperTradeHistory(){
+ const status=$('paperHistoryStatus'),body=$('paperTradeRows'),button=$('paperHistoryRefresh');
+ if(!body)return;
+ if(status)status.textContent='Loading trade ledger…';
+ if(button)button.disabled=true;
+ try{
+  await waitForFirestoreHistory(7000);
+  if(!window.ICT_FIRESTORE_HISTORY||typeof window.ICT_FIRESTORE_HISTORY.fetchTradeHistory!=='function'){
+   throw new Error('Firestore history module is unavailable.');
+  }
+  const trades=await window.ICT_FIRESTORE_HISTORY.fetchTradeHistory({market:'ALL',limit:100});
+  const closed=trades.filter(t=>t.result==='WIN'||t.result==='LOSS');
+  const wins=closed.filter(t=>t.result==='WIN'),losses=closed.filter(t=>t.result==='LOSS');
+  const profit=wins.reduce((sum,t)=>sum+Math.max(0,Number(t.pnlPoints)||0),0);
+  const loss=losses.reduce((sum,t)=>sum+Math.abs(Math.min(0,Number(t.pnlPoints)||0)),0);
+  const net=profit-loss,netR=closed.reduce((sum,t)=>sum+(Number(t.rMultiple)||0),0);
+  const active=trades.filter(t=>t.status==='PENDING'||t.status==='OPEN').length;
+  const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value)};
+  set('paperTotalTrades',trades.length);
+  set('paperWinRate',closed.length?(wins.length/closed.length*100).toFixed(1)+'%':'—');
+  set('paperClosedCount',closed.length+' closed · '+wins.length+' wins / '+losses.length+' losses');
+  set('paperGrossProfit',profit.toFixed(2));
+  set('paperGrossLoss',loss.toFixed(2));
+  set('paperNetPnl',(net>0?'+':'')+net.toFixed(2));
+  set('paperNetR',(netR>0?'+':'')+netR.toFixed(2)+'R total');
+  set('paperActiveTrades',active);
+  const fragment=document.createDocumentFragment();
+  const fmtPrice=v=>Number.isFinite(Number(v))?Number(v).toFixed(2):'—';
+  const fmtDate=v=>{const d=new Date(v);return Number.isFinite(d.getTime())?d.toLocaleString():'—'};
+  const cell=(tr,value)=>{const td=document.createElement('td');td.style.padding='9px 8px';td.style.borderTop='1px solid rgba(217,180,95,.10)';td.textContent=value;tr.appendChild(td)};
+  trades.forEach(t=>{
+   const tr=document.createElement('tr');
+   cell(tr,fmtDate(t.setupTime));cell(tr,t.market||'—');cell(tr,t.direction||String(t.side||'—').toUpperCase());
+   cell(tr,fmtPrice(t.entry));cell(tr,fmtPrice(t.stopLoss));cell(tr,fmtPrice(t.target));
+   cell(tr,t.exit==null?'—':fmtPrice(t.exit));cell(tr,t.result||t.status||'—');
+   const pnl=t.pnlPoints==null?'—':(Number(t.pnlPoints)>0?'+':'')+fmtPrice(t.pnlPoints);
+   cell(tr,pnl);cell(tr,t.rMultiple==null?'—':(Number(t.rMultiple)>0?'+':'')+Number(t.rMultiple).toFixed(2)+'R');
+   fragment.appendChild(tr);
+  });
+  body.replaceChildren(fragment);
+  if(!trades.length){
+   const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=10;td.style.padding='18px';td.style.textAlign='center';td.style.color='#9aa4b2';
+   td.textContent='No paper trades recorded yet. The background engine will add only fully confirmed strategy setups.';tr.appendChild(td);body.appendChild(tr);
+  }
+  if(status)status.textContent='Updated '+new Date().toLocaleTimeString()+' · showing latest '+trades.length;
+ }catch(error){
+  if(status)status.textContent='History unavailable: '+error.message;
+  body.innerHTML='<tr><td colspan="10" style="padding:18px;text-align:center;color:#ff9aa8;">Could not read the paper-trade ledger. Check Firestore rules publishing.</td></tr>';
+ }finally{if(button)button.disabled=false}
+}
+const paperRefresh=$('paperHistoryRefresh');
+if(paperRefresh)paperRefresh.addEventListener('click',loadPaperTradeHistory);
+
+loadPaperTradeHistory();setInterval(loadPaperTradeHistory,300000);
 scan(true).then(scanRadarInBackground);state.timer=setInterval(()=>scan(true),60000);
 })();
