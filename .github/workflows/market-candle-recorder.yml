@@ -16,7 +16,7 @@ concurrency:
 jobs:
   record:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 8
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -34,3 +34,9 @@ jobs:
           FIREBASE_PROJECT_ID: ict-forex
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
         run: node scripts/record-market-candles.js
+
+      - name: Run automatic ICT paper-trading tracker
+        env:
+          FIREBASE_PROJECT_ID: ict-forex
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: node scripts/run-paper-trading.js
