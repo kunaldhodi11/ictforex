@@ -172,6 +172,10 @@ async function processExistingTrades(db,market,bars){
   }
   return updated;
 }
+if(process.env.PAPER_TRADING_SELF_TEST==='1'){
+  console.log('Paper-trading strategy runtime loaded successfully.');
+  process.exit(0);
+}
 async function main(){
   const raw=process.env.FIREBASE_SERVICE_ACCOUNT_JSON;if(!raw)throw new Error('Missing FIREBASE_SERVICE_ACCOUNT_JSON secret.');
   const account=JSON.parse(raw),projectId=process.env.FIREBASE_PROJECT_ID||account.project_id;
