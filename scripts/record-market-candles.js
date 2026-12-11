@@ -22,6 +22,35 @@ function log(message, data) {
   console.log(JSON.stringify({ at: new Date().toISOString(), message, ...(data || {}) }));
 }
 
+function isRetryableFirestoreError(error) {
+  const code = String(error && (error.code || error.status || error.message) || "").toUpperCase();
+  return code.includes("RESOURCE_EXHAUSTED") ||
+    code.includes("UNAVAILABLE") ||
+    code.includes("DEADLINE_EXCEEDED") ||
+    code.includes("ABORTED") ||
+    code.includes("INTERNAL");
+}
+
+async function withFirestoreRetry(label, operation, maxAttempts = 4) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      if (attempt >= maxAttempts || !isRetryableFirestoreError(error)) throw error;
+      const delayMs = Math.min(15000, 1500 * (2 ** (attempt - 1)));
+      log("Firestore request will retry", {
+        label,
+        attempt,
+        maxAttempts,
+        delayMs,
+        code: error && error.code,
+        error: error && error.message
+      });
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+}
+
 async function fetchJson(url) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -106,7 +135,7 @@ async function getActiveNames() {
 
 async function getRecorderStartTime(db) {
   const ref = db.collection("marketRecorderMeta").doc("global");
-  return db.runTransaction(async (transaction) => {
+  return withFirestoreRetry("recorder start-time transaction", () => db.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(ref);
     if (snapshot.exists && Number.isFinite(Number(snapshot.get("startedAt")))) {
       return Number(snapshot.get("startedAt"));
@@ -118,16 +147,19 @@ async function getRecorderStartTime(db) {
       createdAt: admin.firestore.FieldValue.serverTimestamp()
     });
     return startedAt;
-  });
+  }));
 }
 
 async function writeNewBars(db, market, symbol, timeframe, bars) {
   const seconds = TIMEFRAMES[timeframe];
   const collection = db.collection("marketCandles").doc(market).collection("bars_" + timeframe);
-  const [latestSnapshot, earliestSnapshot] = await Promise.all([
-    collection.orderBy("time", "desc").limit(1).get(),
-    collection.orderBy("time", "asc").limit(1).get()
-  ]);
+  const [latestSnapshot, earliestSnapshot] = await withFirestoreRetry(
+    "read candle archive bounds for " + market,
+    () => Promise.all([
+      collection.orderBy("time", "desc").limit(1).get(),
+      collection.orderBy("time", "asc").limit(1).get()
+    ])
+  );
   const latestStoredTime = latestSnapshot.empty ? null : Number(latestSnapshot.docs[0].get("time"));
   const earliestStoredTime = earliestSnapshot.empty ? null : Number(earliestSnapshot.docs[0].get("time"));
 
@@ -157,7 +189,10 @@ async function writeNewBars(db, market, symbol, timeframe, bars) {
         recordedAt: admin.firestore.FieldValue.serverTimestamp()
       });
     });
-    await batch.commit();
+    await withFirestoreRetry(
+      "write " + fresh.slice(offset, offset + 400).length + " candles for " + market,
+      () => batch.commit()
+    );
   }
   return fresh.length;
 }
