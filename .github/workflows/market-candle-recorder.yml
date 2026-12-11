@@ -1,6 +1,9 @@
 name: ICT Forex Live Candle Recorder
 
 on:
+  push:
+    paths:
+      - 'scripts/run-paper-trading.js'
   schedule:
     # GitHub Actions schedules have a 5-minute minimum. Offset from the top of the hour.
     - cron: "2-59/5 * * * *"
