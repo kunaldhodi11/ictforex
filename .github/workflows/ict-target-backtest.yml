@@ -2,6 +2,7 @@ name: ICT target backtest
 on:
   push:
     paths:
+      - 'scripts/run-paper-trading.js'
       - 'scripts/backtest-ict-targets.js'
       - 'scripts/backtest-ict-mtf.js'
       - 'scripts/test-mtf-gate.js'
@@ -23,6 +24,8 @@ jobs:
       - name: Download free 1-minute evaluation samples
         run: |
           curl -L --fail --retry 3 'https://raw.githubusercontent.com/getdata-finance/xauusd-1m-ohlcv-metals-historical-data/main/XAUUSD_1m.csv' -o /tmp/XAUUSD_1m.csv
+      - name: Check automatic paper-trading engine syntax
+        run: node --check scripts/run-paper-trading.js
       - name: Test strict ICT liquidity and MSS detection
         run: node scripts/test-ict-engine.js
       - name: Test strict multi-timeframe entry gate
