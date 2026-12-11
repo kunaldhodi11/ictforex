@@ -70,6 +70,26 @@ try {
       }).reverse();
       return interval === "1m" ? minuteRows : aggregateBars(minuteRows, seconds);
     },
+    async fetchTradeHistory({ market = "ALL", limit: pageSize = 100 } = {}) {
+      const markets = market === "ALL"
+        ? ["XAUUSD", "NAS100", "US30", "USDJPY", "EURUSD", "BTCUSD"]
+        : [String(market)];
+      if (!markets.every(name => /^(XAUUSD|NAS100|US30|USDJPY|EURUSD|BTCUSD)$/.test(name))) {
+        throw new Error("Unsupported paper-trade market.");
+      }
+      const perMarketLimit = Math.min(200, Math.max(1, Number(pageSize) || 100));
+      const batches = await Promise.all(markets.map(async name => {
+        const tradeCollection = collection(db, "paperTrades", name, "trades");
+        const tradeQuery = query(tradeCollection, orderBy("createdAt", "desc"), limit(perMarketLimit));
+        const snapshot = await getDocs(tradeQuery);
+        return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      }));
+      return batches.flat().sort((a, b) => {
+        const ta = Date.parse(a.setupTime || "") || 0;
+        const tb = Date.parse(b.setupTime || "") || 0;
+        return tb - ta;
+      }).slice(0, perMarketLimit);
+    },
     async fetchRecent({ market, interval = "1m", limit: pageSize = 1000 }) {
       if (!/^(XAUUSD|NAS100|US30|USDJPY|EURUSD|BTCUSD)$/.test(String(market))) {
         throw new Error("Unsupported market history request.");
