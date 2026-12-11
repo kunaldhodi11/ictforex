@@ -14,6 +14,9 @@ const SOURCE = fs.readFileSync(path.join(ROOT, 'assets/js/institutional-flow.js'
 const MARKETS = ['XAUUSD', 'NAS100', 'US30', 'USDJPY', 'EURUSD', 'BTCUSD'];
 const TIMEFRAMES = { '1m': 1, '5m': 5, '15m': 15, '1h': 60, '4h': 240 };
 const MAX_BARS = 1000, ENTRY_TTL_MINUTES = 720, SIGNAL_MAX_AGE_MINUTES = 10;
+const API = 'https://biquote.io/api';
+const TF_LIMITS = { '5m':288, '15m':192, '1h':360, '4h':180 };
+const TF_SECONDS = { '1m':60, '5m':300, '15m':900, '1h':3600, '4h':14400 };
 
 function extract(startMarker, endMarker, label) {
   const start = SOURCE.indexOf(startMarker), end = SOURCE.indexOf(endMarker, start);
@@ -41,7 +44,7 @@ const strategy = buildStrategy();
 
 function toBar(doc) {
   const d=doc.data(), time=Number(d.time);
-  const bar={time,openTime:new Date(time*1000).toISOString(),closeTime:new Date((time+60)*1000).toISOString(),
+  const bar={time,symbol:d.symbol||null,openTime:new Date(time*1000).toISOString(),closeTime:new Date((time+60)*1000).toISOString(),
     open:Number(d.open),high:Number(d.high),low:Number(d.low),close:Number(d.close),isOpen:false};
   if(!Number.isFinite(time)||![bar.open,bar.high,bar.low,bar.close].every(Number.isFinite)||
     bar.high<Math.max(bar.open,bar.close)||bar.low>Math.min(bar.open,bar.close)||bar.high<bar.low)return null;
@@ -62,9 +65,9 @@ function resample(bars,minutes) {
   }
   return out;
 }
-function buildAnalysis(bars) {
-  const mtfBars={'1m':bars};
-  for(const [tf,minutes] of Object.entries(TIMEFRAMES))if(tf!=='1m')mtfBars[tf]=resample(bars,minutes);
+function buildAnalysis(bars,providerMtfBars) {
+  const mtfBars={'1m':bars,...(providerMtfBars||{})};
+  for(const [tf,minutes] of Object.entries(TIMEFRAMES))if(tf!=='1m'&&!mtfBars[tf])mtfBars[tf]=resample(bars,minutes);
   const mtf={};
   for(const tf of ['5m','15m','1h','4h']){
     try{const a=strategy.analyze(mtfBars[tf]),x=strategy.getMarketXray(a.bars);
@@ -83,9 +86,32 @@ async function loadBars(db,market){
   const snap=await db.collection('marketCandles').doc(market).collection('bars_1m').orderBy('time','desc').limit(MAX_BARS).get();
   return snap.docs.map(toBar).filter(Boolean).sort((a,b)=>a.time-b.time);
 }
+async function fetchProviderBars(symbol,tf,limit) {
+  const response=await fetch(API+'/'+encodeURIComponent(symbol)+'/ohlc?interval='+encodeURIComponent(tf)+'&limit='+limit,{cache:'no-store'});
+  if(!response.ok)throw new Error('Provider '+tf+' HTTP '+response.status);
+  const payload=await response.json(),rows=Array.isArray(payload)?payload:(payload.bars||payload.data||payload.candles||[]);
+  const seconds=TF_SECONDS[tf],now=Math.floor(Date.now()/1000),out=[];
+  for(const row of rows){
+    const rawTime=row.openTime??row.time??row.timestamp??row.date??row.datetime;
+    let time=typeof rawTime==='number'?Math.floor(rawTime>1e12?rawTime/1000:rawTime):NaN;
+    if(!Number.isFinite(time)&&typeof rawTime==='string')time=/^\\d+(?:\\.\\d+)?$/.test(rawTime.trim())?Math.floor(Number(rawTime)):Math.floor(Date.parse(rawTime)/1000);
+    const open=Number(row.open??row.o),high=Number(row.high??row.h),low=Number(row.low??row.l),close=Number(row.close??row.c);
+    if(!Number.isFinite(time)||![open,high,low,close].every(Number.isFinite)||high<Math.max(open,close)||low>Math.min(open,close)||high<low)continue;
+    const isOpen=typeof row.isOpen==='boolean'?row.isOpen:time+seconds>now-3;
+    if(isOpen)continue;
+    out.push({time,openTime:new Date(time*1000).toISOString(),closeTime:new Date((time+seconds)*1000).toISOString(),open,high,low,close,isOpen:false});
+  }
+  return out.sort((a,b)=>a.time-b.time);
+}
+async function loadProviderMtf(symbol) {
+  const entries=await Promise.all(Object.entries(TF_LIMITS).map(async ([tf,limit])=>[tf,await fetchProviderBars(symbol,tf,limit)]));
+  return Object.fromEntries(entries);
+}
 async function createNewSetups(db,market,bars){
   if(bars.length<500)return 0;
-  const latest=bars[bars.length-1],{analysis}=buildAnalysis(bars);
+  const latest=bars[bars.length-1],symbol=bars[bars.length-1].symbol;
+  if(!symbol)throw new Error('Recorded candle has no provider symbol; cannot verify MTF market data.');
+  const providerMtfBars=await loadProviderMtf(symbol),{analysis}=buildAnalysis(bars,providerMtfBars);
   const candidates=analysis.results.filter(r=>{
     const t=Date.parse(r.time),age=(latest.time*1000-t)/60000;
     return Number.isFinite(t)&&age>=-1&&age<=SIGNAL_MAX_AGE_MINUTES&&Number.isFinite(r.entry)&&
