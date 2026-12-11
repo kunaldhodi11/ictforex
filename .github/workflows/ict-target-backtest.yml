@@ -26,6 +26,10 @@ jobs:
           curl -L --fail --retry 3 'https://raw.githubusercontent.com/getdata-finance/xauusd-1m-ohlcv-metals-historical-data/main/XAUUSD_1m.csv' -o /tmp/XAUUSD_1m.csv
       - name: Check automatic paper-trading engine syntax
         run: node --check scripts/run-paper-trading.js
+      - name: Load paper-trading strategy runtime without Firebase writes
+        env:
+          PAPER_TRADING_SELF_TEST: '1'
+        run: node scripts/run-paper-trading.js
       - name: Test strict ICT liquidity and MSS detection
         run: node scripts/test-ict-engine.js
       - name: Test strict multi-timeframe entry gate
