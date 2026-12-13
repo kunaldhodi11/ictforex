@@ -152,10 +152,10 @@ async function processExistingTrades(db,market,bars){
     let status=trade.status,result=trade.result||status,filledAt=trade.filledAt||null;
     let exit=trade.exit??null,exitTime=trade.exitTime??null,pnlPoints=trade.pnlPoints??null,rMultiple=trade.rMultiple??null;
     let highestTargetHit=Number(trade.highestTargetHit||0),exitReason=trade.exitReason||null,lastProcessedBarTime=cursor;
-    let bestPrice=Number.isFinite(Number(trade.bestPrice))?Number(trade.bestPrice):null;
+    let bestPrice=trade.bestPrice!=null&&Number.isFinite(Number(trade.bestPrice))?Number(trade.bestPrice):null;
     let bestPriceTime=trade.bestPriceTime||null;
     let maxFavorablePoints=Number(trade.maxFavorablePoints||0),maxFavorableR=Number(trade.maxFavorableR||0);
-    let maxAdversePrice=Number.isFinite(Number(trade.maxAdversePrice))?Number(trade.maxAdversePrice):null;
+    let maxAdversePrice=trade.maxAdversePrice!=null&&Number.isFinite(Number(trade.maxAdversePrice))?Number(trade.maxAdversePrice):null;
     let maxAdversePoints=Number(trade.maxAdversePoints||0),maxAdverseR=Number(trade.maxAdverseR||0);
     let retracementPoints=Number(trade.retracementPoints||0),retracementPercentOfMfe=Number(trade.retracementPercentOfMfe||0);
     let lastObservedPrice=trade.lastObservedPrice??null,lastObservedTime=trade.lastObservedTime||null;
