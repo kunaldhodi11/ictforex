@@ -382,7 +382,10 @@
         <h2 style="margin:4px 0;">Trade History & Performance</h2>
         <p style="margin:4px 0 0;color:#aab2c0;">Strategy-generated simulated trades · no broker orders · results from recorded 1-minute candles.</p>
       </div>
-      <button id="paperHistoryRefresh" class="refresh" type="button">↻ Refresh history</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="paperHistoryRefresh" class="refresh" type="button">↻ Refresh history</button>
+        <button id="paperHistoryLoadMore" class="refresh" type="button">Load older trades</button>
+      </div>
     </div>
     <div class="stats" style="margin:14px 0;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));">
       <article><small>TOTAL TRADES</small><b id="paperTotalTrades">—</b><span>All statuses</span></article>
@@ -393,7 +396,7 @@
       <article><small>OPEN / WAITING</small><b id="paperActiveTrades">—</b><span>Pending + filled</span></article>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;">
-      <b style="color:#f0d28a;">Recent trade records</b>
+      <b style="color:#f0d28a;">Public strategy trade records</b>
       <small id="paperHistoryStatus" style="color:#9aa4b2;">Connecting to paper-trade ledger…</small>
     </div>
     <div style="overflow-x:auto;border:1px solid rgba(217,180,95,.16);border-radius:10px;">
