@@ -1172,7 +1172,7 @@ async function loadPaperTradeHistory(){
    const bestLabel=t.bestPrice==null?'—':fmtPrice(t.bestPrice)+(t.bestPriceTime?' · '+new Date(t.bestPriceTime).toLocaleString():'');
    cell(tr,bestLabel);
    cell(tr,t.maxFavorablePoints==null?'—':fmtPrice(t.maxFavorablePoints));
-   cell(tr,t.retracementPoints==null?'—':fmtPrice(t.retracementPoints)+' ('+Number(t.retracementPercentOfMfe||0).toFixed(1)+'%)');
+   cell(tr,t.maxRetracementPoints==null?'—':fmtPrice(t.maxRetracementPoints)+' ('+Number(t.maxRetracementPercentOfMfe||0).toFixed(1)+'%) · final '+fmtPrice(t.retracementPoints));
    cell(tr,t.maxAdversePoints==null?'—':fmtPrice(t.maxAdversePoints));
    cell(tr,t.exit==null?'—':fmtPrice(t.exit));cell(tr,t.result||t.status||'—');
    const pnl=t.pnlPoints==null?'—':(Number(t.pnlPoints)>0?'+':'')+fmtPrice(t.pnlPoints);
