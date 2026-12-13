@@ -749,9 +749,9 @@ function initChart(){
  state.candleSeries=state.chart.addSeries(LightweightCharts.CandlestickSeries,{upColor:'#36d39a',downColor:'#f07878',borderUpColor:'#36d39a',borderDownColor:'#f07878',wickUpColor:'#36d39a',wickDownColor:'#f07878',borderVisible:false});state.lastPriceLine=state.candleSeries.createPriceLine({price:0,title:'LIVE',color:'#d8b66c',lineWidth:1,lineStyle:LightweightCharts.LineStyle.Dashed,axisLabelVisible:true});state.overlay=document.createElement('div');state.overlay.className='chart-overlay';el.appendChild(state.overlay);
  // Touch/mouse price-axis zoom fallback for Lightweight Charts 4.2.
   // The library's axis drag is mouse-oriented; this keeps the same gesture usable on phones.
+  // Native Lightweight Charts price-axis drag is enabled in chart options above.
+  // Do not capture events on the right scale; custom plot dragging only handles the chart body.
   const priceScale=()=>state.candleSeries&&state.candleSeries.priceScale();
-  let axisDrag=null,lastAxisTap=0;
-  const axisX=event=>{const scale=priceScale(),axisWidth=scale&&typeof scale.width==='function'?scale.width():0;return event.clientX-el.getBoundingClientRect().left>=el.clientWidth-Math.max(48,axisWidth||64)};
   const getPriceRange=()=>{const scale=priceScale();return scale&&typeof scale.getVisibleRange==='function'?scale.getVisibleRange():null};
   const setPriceRange=range=>{const scale=priceScale();if(!scale||typeof scale.setVisibleRange!=='function'||!range)return;scale.setAutoScale(false);scale.setVisibleRange(range);scheduleChartOverlayRedraw()};
   const setAxisZoom=margin=>{
@@ -760,36 +760,20 @@ function initChart(){
    const target=Math.max(span*.08,Math.min(span*8,span*(Math.max(.01,Math.min(.48,margin))/.12)));
    state.axisMargin=margin;setPriceRange({from:center-target/2,to:center+target/2});
   };
-   const zoomTime=factor=>{const ts=state.chart&&state.chart.timeScale(),range=ts&&ts.getVisibleLogicalRange();if(!ts||!range)return;const center=(range.from+range.to)/2,span=Math.max(8,(range.to-range.from)*factor);ts.setVisibleLogicalRange({from:Math.max(-10,center-span/2),to:Math.min((state.chartData.length||center+span/2)+12,center+span/2)});};
-   const zoomPrice=factor=>setAxisZoom((state.axisMargin??.12)*factor);
-   [['chartZoomIn',()=>zoomTime(.75)],['chartZoomOut',()=>zoomTime(1.33)],['chartPriceZoomIn',()=>zoomPrice(.78)],['chartPriceZoomOut',()=>zoomPrice(1.28)],['chartFit',()=>{state.chart.timeScale().fitContent();if(priceScale())priceScale().setAutoScale(true);state.axisMargin=.12}],['chartGoLive',()=>state.chart.timeScale().scrollToRealTime()]].forEach(([id,fn])=>{const button=$(id);if(button)button.addEventListener('click',fn)});
+  const zoomTime=factor=>{const ts=state.chart&&state.chart.timeScale(),range=ts&&ts.getVisibleLogicalRange();if(!ts||!range)return;const center=(range.from+range.to)/2,span=Math.max(8,(range.to-range.from)*factor);ts.setVisibleLogicalRange({from:Math.max(-10,center-span/2),to:Math.min((state.chartData.length||center+span/2)+12,center+span/2)});};
+  const zoomPrice=factor=>setAxisZoom((state.axisMargin??.12)*factor);
+  [['chartZoomIn',()=>zoomTime(.75)],['chartZoomOut',()=>zoomTime(1.33)],['chartPriceZoomIn',()=>zoomPrice(.78)],['chartPriceZoomOut',()=>zoomPrice(1.28)],['chartFit',()=>{state.chart.timeScale().fitContent();if(priceScale())priceScale().setAutoScale(true);state.axisMargin=.12}],['chartGoLive',()=>state.chart.timeScale().scrollToRealTime()]].forEach(([id,fn])=>{const button=$(id);if(button)button.addEventListener('click',fn)});
   let plotDrag=null;
+  const axisX=event=>{const plotWidth=state.chart&&state.chart.timeScale()&&typeof state.chart.timeScale().width==='function'?state.chart.timeScale().width():el.clientWidth-64;return event.clientX-el.getBoundingClientRect().left>=plotWidth};
   el.addEventListener('pointerdown',event=>{
-   if(event.button!==0)return;
-   if(axisX(event)){
-    axisDrag={id:event.pointerId,y:event.clientY,range:getPriceRange()};
-   }else{
-    const timeRange=state.chart.timeScale().getVisibleLogicalRange(),priceRange=getPriceRange();
-    if(!timeRange||!priceRange)return;
-    plotDrag={id:event.pointerId,x:event.clientX,y:event.clientY,timeRange:{from:timeRange.from,to:timeRange.to},priceRange:{from:priceRange.from,to:priceRange.to}};
-   }
+   if(event.button!==0||axisX(event))return; // Leave right-axis pointer events to Lightweight Charts.
+   const timeRange=state.chart.timeScale().getVisibleLogicalRange(),priceRange=getPriceRange();
+   if(!timeRange||!priceRange)return;
+   plotDrag={id:event.pointerId,x:event.clientX,y:event.clientY,timeRange:{from:timeRange.from,to:timeRange.to},priceRange:{from:priceRange.from,to:priceRange.to}};
    try{el.setPointerCapture(event.pointerId)}catch(e){}
    event.preventDefault();event.stopPropagation();
   },true);
   el.addEventListener('pointermove',event=>{
-   if(axisDrag&&axisDrag.id===event.pointerId){
-    if(axisDrag.range){
-     // Dragging the right-hand PRICE scale changes candle height, not chart position.
-     // Upward drag tightens the visible price range (taller candles); downward drag widens it.
-     const dy=event.clientY-axisDrag.y;
-     const center=(axisDrag.range.from+axisDrag.range.to)/2;
-     const originalSpan=axisDrag.range.to-axisDrag.range.from;
-     const factor=Math.max(.08,Math.min(12,Math.exp(dy*.012)));
-     const span=originalSpan*factor;
-     setPriceRange({from:center-span/2,to:center+span/2});
-    }
-    event.preventDefault();event.stopPropagation();return;
-   }
    if(!plotDrag||plotDrag.id!==event.pointerId)return;
    const dx=event.clientX-plotDrag.x,dy=event.clientY-plotDrag.y;
    const ts=state.chart.timeScale(),barSpacing=Math.max(.5,ts.options().barSpacing||8);
@@ -799,16 +783,9 @@ function initChart(){
    setPriceRange({from:plotDrag.priceRange.from+priceShift,to:plotDrag.priceRange.to+priceShift});
    event.preventDefault();event.stopPropagation();
   },true);
-  const endAxisDrag=event=>{
-   if(axisDrag&&(!event||axisDrag.id===event.pointerId))axisDrag=null;
-   if(plotDrag&&(!event||plotDrag.id===event.pointerId))plotDrag=null;
-  };
-  el.addEventListener('pointerup',event=>{
-   if(axisDrag&&axisDrag.id===event.pointerId){endAxisDrag(event);const now=Date.now();if(now-lastAxisTap<360&&axisX(event)){const scale=priceScale();if(scale)scale.setAutoScale(true)}lastAxisTap=now}
-   else if(plotDrag&&plotDrag.id===event.pointerId)endAxisDrag(event);
-  },true);
-  el.addEventListener('pointercancel',endAxisDrag,true);
-  el.addEventListener('dblclick',event=>{if(axisX(event)){state.axisMargin=.12;setAxisZoom(.12);event.preventDefault();event.stopPropagation()}},true);
+  const endPlotDrag=event=>{if(plotDrag&&(!event||plotDrag.id===event.pointerId))plotDrag=null};
+  el.addEventListener('pointerup',endPlotDrag,true);
+  el.addEventListener('pointercancel',endPlotDrag,true);
   let resizeFrame=null,lastWidth=0,lastHeight=0;new ResizeObserver(()=>{if(resizeFrame!==null)return;resizeFrame=requestAnimationFrame(()=>{resizeFrame=null;const width=Math.round(el.clientWidth),height=Math.round(el.clientHeight);if(!state.chart||width<1||height<1)return;if(width!==lastWidth||height!==lastHeight){lastWidth=width;lastHeight=height;state.chart.applyOptions({width,height})}scheduleChartOverlayRedraw()})}).observe(el);state.chart.timeScale().subscribeVisibleLogicalRangeChange(range=>{scheduleChartOverlayRedraw();if(range&&range.from<35)loadOlderCandles();});['wheel','pointerup','touchend'].forEach(type=>el.addEventListener(type,scheduleChartOverlayRedraw,{passive:true}));
 }
 function updateChartAnalysisSummary(best){
