@@ -1135,8 +1135,9 @@ function refreshFeedFreshness(){
 }
 updateChartClock();updateCandleTimer();setInterval(updateChartClock,1000);setInterval(updateCandleTimer,1000);setInterval(refreshFeedFreshness,5000);setInterval(pollLiveQuote,2000);
 ensureChartLibrary().then(()=>{initChart();const status=$('chartStatus');if(status)status.textContent=state.lastData?'CHART READY · DATA LOADED':'CHART READY · WAITING FOR DATA';if(state.lastData){const bars=state.lastData.mtfBars&&state.lastData.mtfBars[state.tf]&&state.lastData.mtfBars[state.tf].length?state.lastData.mtfBars[state.tf]:state.lastData.analysis.bars;drawChart(bars,state.tf==='1m'?state.lastData.analysis.results:[])}}).catch(e=>{const status=$('chartStatus'),foot=$('chartFoot');if(status)status.textContent='CHART LIBRARY ERROR';if(foot)foot.textContent=e.message});
-async function loadPaperTradeHistory(){
- const status=$('paperHistoryStatus'),body=$('paperTradeRows'),button=$('paperHistoryRefresh');
+let paperTradeHistoryCache=[];
+async function loadPaperTradeHistory(append=false){
+ const status=$('paperHistoryStatus'),body=$('paperTradeRows'),button=$('paperHistoryRefresh'),loadMore=$('paperHistoryLoadMore');
  if(!body)return;
  if(status)status.textContent='Loading trade ledger…';
  if(button)button.disabled=true;
@@ -1145,7 +1146,9 @@ async function loadPaperTradeHistory(){
   if(!window.ICT_FIRESTORE_HISTORY||typeof window.ICT_FIRESTORE_HISTORY.fetchTradeHistory!=='function'){
    throw new Error('Firestore history module is unavailable.');
   }
-  const trades=await window.ICT_FIRESTORE_HISTORY.fetchTradeHistory({market:'ALL',limit:100});
+  const page=await window.ICT_FIRESTORE_HISTORY.fetchTradeHistory({market:'ALL',limit:100,reset:!append});
+  const trades=append?paperTradeHistoryCache.concat(page):page;
+  paperTradeHistoryCache=trades;
   const closed=trades.filter(t=>t.result==='WIN'||t.result==='LOSS');
   const wins=closed.filter(t=>t.result==='WIN'),losses=closed.filter(t=>t.result==='LOSS');
   const profit=wins.reduce((sum,t)=>sum+Math.max(0,Number(t.pnlPoints)||0),0);
@@ -1184,15 +1187,20 @@ async function loadPaperTradeHistory(){
    const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=14;td.style.padding='18px';td.style.textAlign='center';td.style.color='#9aa4b2';
    td.textContent='No paper trades recorded yet. The background engine will add only fully confirmed strategy setups.';tr.appendChild(td);body.appendChild(tr);
   }
-  if(status)status.textContent='Updated '+new Date().toLocaleTimeString()+' · showing latest '+trades.length;
+  if(loadMore){
+   loadMore.disabled=!window.ICT_FIRESTORE_HISTORY.hasMoreTradeHistory();
+   loadMore.textContent=loadMore.disabled?'All trade history loaded':'Load older trades';
+  }
+  if(status)status.textContent='Updated '+new Date().toLocaleTimeString()+' · '+trades.length+' records loaded';
  }catch(error){
   if(status)status.textContent='History unavailable: '+error.message;
   body.innerHTML='<tr><td colspan="14" style="padding:18px;text-align:center;color:#ff9aa8;">Could not read the paper-trade ledger. Check Firestore rules publishing.</td></tr>';
  }finally{if(button)button.disabled=false}
 }
-const paperRefresh=$('paperHistoryRefresh');
-if(paperRefresh)paperRefresh.addEventListener('click',loadPaperTradeHistory);
+const paperRefresh=$('paperHistoryRefresh'),paperLoadMore=$('paperHistoryLoadMore');
+if(paperRefresh)paperRefresh.addEventListener('click',()=>loadPaperTradeHistory(false));
+if(paperLoadMore)paperLoadMore.addEventListener('click',()=>loadPaperTradeHistory(true));
 
-loadPaperTradeHistory();setInterval(loadPaperTradeHistory,300000);
+loadPaperTradeHistory(false);setInterval(()=>loadPaperTradeHistory(false),300000);
 scan(true).then(scanRadarInBackground);state.timer=setInterval(()=>scan(true),60000);
 })();
