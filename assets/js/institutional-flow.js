@@ -779,8 +779,14 @@ function initChart(){
   el.addEventListener('pointermove',event=>{
    if(axisDrag&&axisDrag.id===event.pointerId){
     if(axisDrag.range){
-     const span=axisDrag.range.to-axisDrag.range.from,delta=(event.clientY-axisDrag.y)*span/Math.max(1,el.clientHeight);
-     setPriceRange({from:axisDrag.range.from+delta,to:axisDrag.range.to+delta});
+     // Dragging the right-hand PRICE scale changes candle height, not chart position.
+     // Upward drag tightens the visible price range (taller candles); downward drag widens it.
+     const dy=event.clientY-axisDrag.y;
+     const center=(axisDrag.range.from+axisDrag.range.to)/2;
+     const originalSpan=axisDrag.range.to-axisDrag.range.from;
+     const factor=Math.max(.08,Math.min(12,Math.exp(dy*.012)));
+     const span=originalSpan*factor;
+     setPriceRange({from:center-span/2,to:center+span/2});
     }
     event.preventDefault();event.stopPropagation();return;
    }
