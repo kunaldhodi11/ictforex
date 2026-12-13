@@ -397,14 +397,14 @@
       <small id="paperHistoryStatus" style="color:#9aa4b2;">Connecting to paper-trade ledger…</small>
     </div>
     <div style="overflow-x:auto;border:1px solid rgba(217,180,95,.16);border-radius:10px;">
-      <table style="width:100%;min-width:980px;border-collapse:collapse;font-size:12px;">
+      <table style="width:100%;min-width:1380px;border-collapse:collapse;font-size:12px;">
         <thead><tr style="color:#d9b45f;background:rgba(217,180,95,.07);text-align:left;">
-          <th style="padding:10px;">DATE / TIME</th><th>MARKET</th><th>SIDE</th><th>ENTRY</th><th>STOP</th><th>TARGET</th><th>EXIT</th><th>STATUS</th><th>P/L PTS</th><th>R</th>
+          <th style="padding:10px;">SIGNAL DATE / TIME</th><th>MARKET</th><th>SIDE</th><th>ENTRY</th><th>STOP</th><th>TARGET</th><th>BEST PRICE / TIME</th><th>BEST MOVE (PTS)</th><th>PULLBACK (PTS / %)</th><th>WORST MOVE (PTS)</th><th>EXIT</th><th>STATUS</th><th>P/L PTS</th><th>R</th>
         </tr></thead>
-        <tbody id="paperTradeRows"><tr><td colspan="10" style="padding:18px;text-align:center;color:#9aa4b2;">Waiting for trade history…</td></tr></tbody>
+        <tbody id="paperTradeRows"><tr><td colspan="14" style="padding:18px;text-align:center;color:#9aa4b2;">Waiting for trade history…</td></tr></tbody>
       </table>
     </div>
-    <p style="margin:10px 0 0;color:#8f9aaa;font-size:11px;line-height:1.5;">P/L is shown in price points and R multiples, not account-currency profit. Lot size, spread, commission and slippage are not included. Historical candle ambiguity is resolved conservatively: stop-loss is counted first if SL and TP fall inside the same candle.</p>
+    <p style="margin:10px 0 0;color:#8f9aaa;font-size:11px;line-height:1.5;">P/L is shown in price points and R multiples, not account-currency profit. BEST MOVE records the furthest favorable price after entry; PULLBACK shows how far price returned from that best point to the exit or latest processed close; WORST MOVE records the maximum adverse excursion. Excursion values are estimated from completed 1-minute candle OHLC, so the exact intrabar price sequence is not known. Lot size, spread, commission and slippage are not included. If SL and TP fall inside the same candle, the engine conservatively counts the stop first.</p>
   </section>
 
   <!-- 6. SECTION 01: RANKED BULLISH & BEARISH OPPORTUNITIES -->
