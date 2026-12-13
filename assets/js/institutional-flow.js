@@ -1162,13 +1162,18 @@ async function loadPaperTradeHistory(){
   set('paperNetR',(netR>0?'+':'')+netR.toFixed(2)+'R total');
   set('paperActiveTrades',active);
   const fragment=document.createDocumentFragment();
-  const fmtPrice=v=>Number.isFinite(Number(v))?Number(v).toFixed(2):'—';
+  const fmtPrice=v=>v==null||v===''?'—':(Number.isFinite(Number(v))?Number(v).toFixed(2):'—');
   const fmtDate=v=>{const d=new Date(v);return Number.isFinite(d.getTime())?d.toLocaleString():'—'};
   const cell=(tr,value)=>{const td=document.createElement('td');td.style.padding='9px 8px';td.style.borderTop='1px solid rgba(217,180,95,.10)';td.textContent=value;tr.appendChild(td)};
   trades.forEach(t=>{
    const tr=document.createElement('tr');
    cell(tr,fmtDate(t.setupTime));cell(tr,t.market||'—');cell(tr,t.direction||String(t.side||'—').toUpperCase());
    cell(tr,fmtPrice(t.entry));cell(tr,fmtPrice(t.stopLoss));cell(tr,fmtPrice(t.target));
+   const bestLabel=t.bestPrice==null?'—':fmtPrice(t.bestPrice)+(t.bestPriceTime?' · '+new Date(t.bestPriceTime).toLocaleString():'');
+   cell(tr,bestLabel);
+   cell(tr,t.maxFavorablePoints==null?'—':fmtPrice(t.maxFavorablePoints));
+   cell(tr,t.retracementPoints==null?'—':fmtPrice(t.retracementPoints)+' ('+Number(t.retracementPercentOfMfe||0).toFixed(1)+'%)');
+   cell(tr,t.maxAdversePoints==null?'—':fmtPrice(t.maxAdversePoints));
    cell(tr,t.exit==null?'—':fmtPrice(t.exit));cell(tr,t.result||t.status||'—');
    const pnl=t.pnlPoints==null?'—':(Number(t.pnlPoints)>0?'+':'')+fmtPrice(t.pnlPoints);
    cell(tr,pnl);cell(tr,t.rMultiple==null?'—':(Number(t.rMultiple)>0?'+':'')+Number(t.rMultiple).toFixed(2)+'R');
@@ -1176,13 +1181,13 @@ async function loadPaperTradeHistory(){
   });
   body.replaceChildren(fragment);
   if(!trades.length){
-   const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=10;td.style.padding='18px';td.style.textAlign='center';td.style.color='#9aa4b2';
+   const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=14;td.style.padding='18px';td.style.textAlign='center';td.style.color='#9aa4b2';
    td.textContent='No paper trades recorded yet. The background engine will add only fully confirmed strategy setups.';tr.appendChild(td);body.appendChild(tr);
   }
   if(status)status.textContent='Updated '+new Date().toLocaleTimeString()+' · showing latest '+trades.length;
  }catch(error){
   if(status)status.textContent='History unavailable: '+error.message;
-  body.innerHTML='<tr><td colspan="10" style="padding:18px;text-align:center;color:#ff9aa8;">Could not read the paper-trade ledger. Check Firestore rules publishing.</td></tr>';
+  body.innerHTML='<tr><td colspan="14" style="padding:18px;text-align:center;color:#ff9aa8;">Could not read the paper-trade ledger. Check Firestore rules publishing.</td></tr>';
  }finally{if(button)button.disabled=false}
 }
 const paperRefresh=$('paperHistoryRefresh');
