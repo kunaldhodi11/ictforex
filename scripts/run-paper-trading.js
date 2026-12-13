@@ -132,7 +132,8 @@ async function createNewSetups(db,market,bars){
         status:'PENDING',result:'PENDING',highestTargetHit:0,exit:null,pnlPoints:null,rMultiple:null,
         bestPrice:null,bestPriceTime:null,maxFavorablePoints:0,maxFavorableR:0,
         maxAdversePrice:null,maxAdversePoints:0,maxAdverseR:0,
-        retracementPoints:0,retracementPercentOfMfe:0,lastObservedPrice:null,lastObservedTime:null,
+        retracementPoints:0,retracementPercentOfMfe:0,maxRetracementPoints:0,maxRetracementPercentOfMfe:0,
+        lastObservedPrice:null,lastObservedTime:null,
         lastProcessedBarTime:Math.floor(Date.parse(setup.time)/1000)-60,
         createdAt:admin.firestore.FieldValue.serverTimestamp(),updatedAt:admin.firestore.FieldValue.serverTimestamp(),
         executionModel:'1m OHLC paper simulation; no broker execution; excursion values use completed-candle highs/lows; stop wins same-candle SL/TP ambiguity'
@@ -158,6 +159,7 @@ async function processExistingTrades(db,market,bars){
     let maxAdversePrice=trade.maxAdversePrice!=null&&Number.isFinite(Number(trade.maxAdversePrice))?Number(trade.maxAdversePrice):null;
     let maxAdversePoints=Number(trade.maxAdversePoints||0),maxAdverseR=Number(trade.maxAdverseR||0);
     let retracementPoints=Number(trade.retracementPoints||0),retracementPercentOfMfe=Number(trade.retracementPercentOfMfe||0);
+    let maxRetracementPoints=Number(trade.maxRetracementPoints||0),maxRetracementPercentOfMfe=Number(trade.maxRetracementPercentOfMfe||0);
     let lastObservedPrice=trade.lastObservedPrice??null,lastObservedTime=trade.lastObservedTime||null;
     const entry=Number(trade.entry),stop=Number(trade.stopLoss),targets=(trade.targets||[trade.target]).map(Number),risk=Math.abs(entry-stop);
     for(const bar of pendingBars){
@@ -194,12 +196,14 @@ async function processExistingTrades(db,market,bars){
         lastObservedTime=new Date(bar.time*1000).toISOString();
         retracementPoints=bestPrice===null?0:Math.max(0,trade.side==='bullish'?bestPrice-lastObservedPrice:lastObservedPrice-bestPrice);
         retracementPercentOfMfe=maxFavorablePoints>0?(retracementPoints/maxFavorablePoints)*100:0;
+        maxRetracementPoints=Math.max(maxRetracementPoints,retracementPoints);
+        maxRetracementPercentOfMfe=Math.max(maxRetracementPercentOfMfe,retracementPercentOfMfe);
       }
       lastProcessedBarTime=bar.time;if(status==='CLOSED')break;
     }
     await doc.ref.update({status,result,filledAt,exit,exitTime,pnlPoints,rMultiple,highestTargetHit,exitReason,
       bestPrice,bestPriceTime,maxFavorablePoints,maxFavorableR,maxAdversePrice,maxAdversePoints,maxAdverseR,
-      retracementPoints,retracementPercentOfMfe,lastObservedPrice,lastObservedTime,
+      retracementPoints,retracementPercentOfMfe,maxRetracementPoints,maxRetracementPercentOfMfe,lastObservedPrice,lastObservedTime,
       lastProcessedBarTime,updatedAt:admin.firestore.FieldValue.serverTimestamp()});
     updated++;
   }
