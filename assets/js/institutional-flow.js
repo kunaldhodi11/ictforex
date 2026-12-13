@@ -120,6 +120,14 @@ function queueLiveCandle(price,timestamp){
 
 }
 function refreshLiveCandleMarker(){
+ const tick=state.lastData&&state.lastData.tick;
+ const marketClosed=!!(tick&&String(tick.marketState||'').toLowerCase()==='closed');
+ const liveTickFresh=!!state.lastTickAt&&(Date.now()-state.lastTickAt)<=120000;
+ // Never show a wall-clock countdown on a closed market or without a recently confirmed live quote.
+ if(marketClosed||!liveTickFresh){
+  if(state.liveTimeNode)state.liveTimeNode.style.display='none';
+  return;
+ }
  if(!state.overlay||!state.chart||!state.candleSeries)return;
  if(!state.liveTimeNode){
   state.liveTimeNode=document.createElement('div');
