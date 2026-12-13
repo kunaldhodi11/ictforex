@@ -130,9 +130,12 @@ async function createNewSetups(db,market,bars){
         targets:targets.map(Number),target:Number(targets[0]),targetLevels:setup.targetLevels||[],
         rr:setup.rr||null,targetSource:setup.targetSource||null,mtfConfirmation:setup.mtfConfirmation||null,
         status:'PENDING',result:'PENDING',highestTargetHit:0,exit:null,pnlPoints:null,rMultiple:null,
+        bestPrice:null,bestPriceTime:null,maxFavorablePoints:0,maxFavorableR:0,
+        maxAdversePrice:null,maxAdversePoints:0,maxAdverseR:0,
+        retracementPoints:0,retracementPercentOfMfe:0,lastObservedPrice:null,lastObservedTime:null,
         lastProcessedBarTime:Math.floor(Date.parse(setup.time)/1000)-60,
         createdAt:admin.firestore.FieldValue.serverTimestamp(),updatedAt:admin.firestore.FieldValue.serverTimestamp(),
-        executionModel:'1m OHLC paper simulation; no broker execution; stop wins same-candle SL/TP ambiguity'
+        executionModel:'1m OHLC paper simulation; no broker execution; excursion values use completed-candle highs/lows; stop wins same-candle SL/TP ambiguity'
       });
       return true;
     });
@@ -149,6 +152,13 @@ async function processExistingTrades(db,market,bars){
     let status=trade.status,result=trade.result||status,filledAt=trade.filledAt||null;
     let exit=trade.exit??null,exitTime=trade.exitTime??null,pnlPoints=trade.pnlPoints??null,rMultiple=trade.rMultiple??null;
     let highestTargetHit=Number(trade.highestTargetHit||0),exitReason=trade.exitReason||null,lastProcessedBarTime=cursor;
+    let bestPrice=Number.isFinite(Number(trade.bestPrice))?Number(trade.bestPrice):null;
+    let bestPriceTime=trade.bestPriceTime||null;
+    let maxFavorablePoints=Number(trade.maxFavorablePoints||0),maxFavorableR=Number(trade.maxFavorableR||0);
+    let maxAdversePrice=Number.isFinite(Number(trade.maxAdversePrice))?Number(trade.maxAdversePrice):null;
+    let maxAdversePoints=Number(trade.maxAdversePoints||0),maxAdverseR=Number(trade.maxAdverseR||0);
+    let retracementPoints=Number(trade.retracementPoints||0),retracementPercentOfMfe=Number(trade.retracementPercentOfMfe||0);
+    let lastObservedPrice=trade.lastObservedPrice??null,lastObservedTime=trade.lastObservedTime||null;
     const entry=Number(trade.entry),stop=Number(trade.stopLoss),targets=(trade.targets||[trade.target]).map(Number),risk=Math.abs(entry-stop);
     for(const bar of pendingBars){
       if(status==='PENDING'){
@@ -159,15 +169,37 @@ async function processExistingTrades(db,market,bars){
         }
       }
       if(status==='OPEN'){
+        // Record the best and worst completed-1m-candle excursion for every filled strategy trade.
+        // Bullish best = highest high; bearish best = lowest low. Adverse is the opposite extreme.
+        const favorablePrice=trade.side==='bullish'?bar.high:bar.low;
+        const adversePrice=trade.side==='bullish'?bar.low:bar.high;
+        const favorableMove=Math.max(0,pnlFor(trade.side,entry,favorablePrice));
+        const adverseMove=Math.max(0,-pnlFor(trade.side,entry,adversePrice));
+        if(bestPrice===null||(trade.side==='bullish'?favorablePrice>bestPrice:favorablePrice<bestPrice)){
+          bestPrice=favorablePrice;bestPriceTime=new Date(bar.time*1000).toISOString();
+        }
+        if(maxAdversePrice===null||(trade.side==='bullish'?adversePrice<maxAdversePrice:adversePrice>maxAdversePrice))maxAdversePrice=adversePrice;
+        maxFavorablePoints=Math.max(maxFavorablePoints,favorableMove);
+        maxFavorableR=risk>0?maxFavorablePoints/risk:0;
+        maxAdversePoints=Math.max(maxAdversePoints,adverseMove);
+        maxAdverseR=risk>0?maxAdversePoints/risk:0;
         const stopHit=trade.side==='bullish'?bar.low<=stop:bar.high>=stop;
         const hitIndex=targets.findIndex(t=>priceReached(bar,t));
         if(stopHit){exit=stop;exitReason='STOP_LOSS';status='CLOSED';result='LOSS'}
         else if(hitIndex>=0){highestTargetHit=Math.max(highestTargetHit,hitIndex+1);exit=targets[hitIndex];exitReason='TAKE_PROFIT_'+(hitIndex+1);status='CLOSED';result='WIN'}
         if(status==='CLOSED'){exitTime=new Date(bar.time*1000).toISOString();pnlPoints=pnlFor(trade.side,entry,Number(exit));rMultiple=risk>0?pnlPoints/risk:null}
       }
+      if(status==='OPEN'||status==='CLOSED'){
+        lastObservedPrice=status==='CLOSED'&&exit!==null?Number(exit):bar.close;
+        lastObservedTime=new Date(bar.time*1000).toISOString();
+        retracementPoints=bestPrice===null?0:Math.max(0,trade.side==='bullish'?bestPrice-lastObservedPrice:lastObservedPrice-bestPrice);
+        retracementPercentOfMfe=maxFavorablePoints>0?(retracementPoints/maxFavorablePoints)*100:0;
+      }
       lastProcessedBarTime=bar.time;if(status==='CLOSED')break;
     }
     await doc.ref.update({status,result,filledAt,exit,exitTime,pnlPoints,rMultiple,highestTargetHit,exitReason,
+      bestPrice,bestPriceTime,maxFavorablePoints,maxFavorableR,maxAdversePrice,maxAdversePoints,maxAdverseR,
+      retracementPoints,retracementPercentOfMfe,lastObservedPrice,lastObservedTime,
       lastProcessedBarTime,updatedAt:admin.firestore.FieldValue.serverTimestamp()});
     updated++;
   }
