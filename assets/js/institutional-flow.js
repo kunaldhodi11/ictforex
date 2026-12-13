@@ -744,44 +744,45 @@ function initChart(){
   const priceScale=()=>state.candleSeries&&state.candleSeries.priceScale();
   let axisDrag=null,lastAxisTap=0;
   const axisX=event=>{const scale=priceScale(),axisWidth=scale&&typeof scale.width==='function'?scale.width():0;return event.clientX-el.getBoundingClientRect().left>=el.clientWidth-Math.max(48,axisWidth||64)};
-  const setAxisZoom=margin=>{const scale=priceScale();if(!scale)return;const m=Math.max(.01,Math.min(.48,margin));state.axisMargin=m;scale.applyOptions({autoScale:true,scaleMargins:{top:m,bottom:m}});scheduleChartOverlayRedraw()};
+  const getPriceRange=()=>{const scale=priceScale();return scale&&typeof scale.getVisibleRange==='function'?scale.getVisibleRange():null};
+  const setPriceRange=range=>{const scale=priceScale();if(!scale||typeof scale.setVisibleRange!=='function'||!range)return;scale.setAutoScale(false);scale.setVisibleRange(range);scheduleChartOverlayRedraw()};
+  const setAxisZoom=margin=>{
+   const range=getPriceRange();if(!range)return;
+   const center=(range.from+range.to)/2,span=range.to-range.from;
+   const target=Math.max(span*.08,Math.min(span*8,span*(Math.max(.01,Math.min(.48,margin))/.12)));
+   state.axisMargin=margin;setPriceRange({from:center-target/2,to:center+target/2});
+  };
    const zoomTime=factor=>{const ts=state.chart&&state.chart.timeScale(),range=ts&&ts.getVisibleLogicalRange();if(!ts||!range)return;const center=(range.from+range.to)/2,span=Math.max(8,(range.to-range.from)*factor);ts.setVisibleLogicalRange({from:Math.max(-10,center-span/2),to:Math.min((state.chartData.length||center+span/2)+12,center+span/2)});};
    const zoomPrice=factor=>setAxisZoom((state.axisMargin??.12)*factor);
-   [['chartZoomIn',()=>zoomTime(.75)],['chartZoomOut',()=>zoomTime(1.33)],['chartPriceZoomIn',()=>zoomPrice(.78)],['chartPriceZoomOut',()=>zoomPrice(1.28)],['chartFit',()=>{state.chart.timeScale().fitContent();setAxisZoom(.12)}],['chartGoLive',()=>state.chart.timeScale().scrollToRealTime()]].forEach(([id,fn])=>{const button=$(id);if(button)button.addEventListener('click',fn)});
+   [['chartZoomIn',()=>zoomTime(.75)],['chartZoomOut',()=>zoomTime(1.33)],['chartPriceZoomIn',()=>zoomPrice(.78)],['chartPriceZoomOut',()=>zoomPrice(1.28)],['chartFit',()=>{state.chart.timeScale().fitContent();if(priceScale())priceScale().setAutoScale(true);state.axisMargin=.12}],['chartGoLive',()=>state.chart.timeScale().scrollToRealTime()]].forEach(([id,fn])=>{const button=$(id);if(button)button.addEventListener('click',fn)});
   let plotDrag=null;
-  const setAxisPan=(top,bottom)=>{
-   const scale=priceScale();if(!scale)return;
-   const t=Math.max(.02,Math.min(.46,top)),b=Math.max(.02,Math.min(.46,bottom));
-   if(t+b>.92)return;
-   state.verticalPan=t-.12;
-   scale.applyOptions({autoScale:true,scaleMargins:{top:t,bottom:b}});
-   scheduleChartOverlayRedraw();
-  };
   el.addEventListener('pointerdown',event=>{
    if(event.button!==0)return;
    if(axisX(event)){
-    axisDrag={id:event.pointerId,y:event.clientY,margin:state.axisMargin??.12};
+    axisDrag={id:event.pointerId,y:event.clientY,range:getPriceRange()};
    }else{
-    const range=state.chart.timeScale().getVisibleLogicalRange();
-    if(!range)return;
-    const margins=priceScale().options().scaleMargins||{top:.12,bottom:.12};
-    plotDrag={id:event.pointerId,x:event.clientX,y:event.clientY,range:{from:range.from,to:range.to},top:margins.top??.12,bottom:margins.bottom??.12};
+    const timeRange=state.chart.timeScale().getVisibleLogicalRange(),priceRange=getPriceRange();
+    if(!timeRange||!priceRange)return;
+    plotDrag={id:event.pointerId,x:event.clientX,y:event.clientY,timeRange:{from:timeRange.from,to:timeRange.to},priceRange:{from:priceRange.from,to:priceRange.to}};
    }
    try{el.setPointerCapture(event.pointerId)}catch(e){}
    event.preventDefault();event.stopPropagation();
   },true);
   el.addEventListener('pointermove',event=>{
    if(axisDrag&&axisDrag.id===event.pointerId){
-    const height=Math.max(1,el.clientHeight),delta=(event.clientY-axisDrag.y)/height;
-    setAxisZoom(axisDrag.margin+delta*.9);event.preventDefault();event.stopPropagation();return;
+    if(axisDrag.range){
+     const span=axisDrag.range.to-axisDrag.range.from,delta=(event.clientY-axisDrag.y)*span/Math.max(1,el.clientHeight);
+     setPriceRange({from:axisDrag.range.from+delta,to:axisDrag.range.to+delta});
+    }
+    event.preventDefault();event.stopPropagation();return;
    }
    if(!plotDrag||plotDrag.id!==event.pointerId)return;
    const dx=event.clientX-plotDrag.x,dy=event.clientY-plotDrag.y;
    const ts=state.chart.timeScale(),barSpacing=Math.max(.5,ts.options().barSpacing||8);
    const shift=-dx/barSpacing;
-   ts.setVisibleLogicalRange({from:plotDrag.range.from+shift,to:plotDrag.range.to+shift});
-   const vertical=Math.max(-.34,Math.min(.34,(dy/Math.max(1,el.clientHeight))*.72));
-   setAxisPan(plotDrag.top+vertical,plotDrag.bottom-vertical);
+   ts.setVisibleLogicalRange({from:plotDrag.timeRange.from+shift,to:plotDrag.timeRange.to+shift});
+   const span=plotDrag.priceRange.to-plotDrag.priceRange.from,priceShift=dy*span/Math.max(1,el.clientHeight);
+   setPriceRange({from:plotDrag.priceRange.from+priceShift,to:plotDrag.priceRange.to+priceShift});
    event.preventDefault();event.stopPropagation();
   },true);
   const endAxisDrag=event=>{
@@ -789,7 +790,7 @@ function initChart(){
    if(plotDrag&&(!event||plotDrag.id===event.pointerId))plotDrag=null;
   };
   el.addEventListener('pointerup',event=>{
-   if(axisDrag&&axisDrag.id===event.pointerId){endAxisDrag(event);const now=Date.now();if(now-lastAxisTap<360&&axisX(event)){state.axisMargin=.12;setAxisZoom(.12)}lastAxisTap=now}
+   if(axisDrag&&axisDrag.id===event.pointerId){endAxisDrag(event);const now=Date.now();if(now-lastAxisTap<360&&axisX(event)){const scale=priceScale();if(scale)scale.setAutoScale(true)}lastAxisTap=now}
    else if(plotDrag&&plotDrag.id===event.pointerId)endAxisDrag(event);
   },true);
   el.addEventListener('pointercancel',endAxisDrag,true);
