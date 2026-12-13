@@ -1201,6 +1201,6 @@ const paperRefresh=$('paperHistoryRefresh'),paperLoadMore=$('paperHistoryLoadMor
 if(paperRefresh)paperRefresh.addEventListener('click',()=>loadPaperTradeHistory(false));
 if(paperLoadMore)paperLoadMore.addEventListener('click',()=>loadPaperTradeHistory(true));
 
-loadPaperTradeHistory(false);setInterval(()=>loadPaperTradeHistory(false),300000);
+loadPaperTradeHistory(false);
 scan(true).then(scanRadarInBackground);state.timer=setInterval(()=>scan(true),60000);
 })();
