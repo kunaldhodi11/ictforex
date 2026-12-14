@@ -766,7 +766,9 @@ function initChart(){
   let plotDrag=null;
   const axisX=event=>{const plotWidth=state.chart&&state.chart.timeScale()&&typeof state.chart.timeScale().width==='function'?state.chart.timeScale().width():el.clientWidth-64;return event.clientX-el.getBoundingClientRect().left>=plotWidth};
   el.addEventListener('pointerdown',event=>{
-   if(event.button!==0||axisX(event))return; // Leave right-axis pointer events to Lightweight Charts.
+   // Do not intercept touch pointers: Lightweight Charts needs both fingers for native pinch zoom.
+   // This custom plot-drag fallback is mouse-only; mobile touch gestures stay with the chart.
+   if(event.pointerType!=='mouse'||event.button!==0||axisX(event))return; // Leave touch and right-axis gestures to Lightweight Charts.
    const timeRange=state.chart.timeScale().getVisibleLogicalRange(),priceRange=getPriceRange();
    if(!timeRange||!priceRange)return;
    plotDrag={id:event.pointerId,x:event.clientX,y:event.clientY,timeRange:{from:timeRange.from,to:timeRange.to},priceRange:{from:priceRange.from,to:priceRange.to}};
