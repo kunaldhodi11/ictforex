@@ -1042,7 +1042,10 @@ async function scanMarket(market){
   }
  });
  if(!selectedBars.length)throw Error('Selected '+selectedTf.toUpperCase()+' timeframe candles are unavailable for '+market+'. '+(mtfStatus[selectedTf]&&mtfStatus[selectedTf].reason||''));
- const analysis=attachMtfLiquidityTargets(applyMtfEntryGate(analyze(selectedBars,mtfBars['1h']),mtf),mtfBars);
+ // Strategy entries are always evaluated on completed 1M candles; chart timeframe is display-only.
+ // The 4H/1H/15M/5M gates refine a 1M entry and must not be applied to a higher-timeframe chart series.
+ const strategyBars=mtfBars['1m']&&mtfBars['1m'].length?mtfBars['1m']:selectedBars;
+ const analysis=attachMtfLiquidityTargets(applyMtfEntryGate(analyze(strategyBars,mtfBars['1h']),mtf),mtfBars);
  // Never publish actionable setups from an old quote or a closed session.
  if(tickIsStale(tick)||tick.marketState==='closed'){
   analysis.results=[];
