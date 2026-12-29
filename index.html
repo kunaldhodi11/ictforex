@@ -1531,7 +1531,7 @@ onAuthStateChanged(auth,u=>{
  const currentLabel=document.getElementById('languageCurrent');
  if(!wrap||!trigger||!menu)return;
  const paths={en:'/',hi:'/hi/'};
- const labels={en:['gb','English'],hi:['in','Hinglish'],es:['es','Español'],ar:['sa','العربية'],fr:['fr','Français']};
+ const labels={en:['gb','English'],hi:['in','Hinglish']};
  const first=location.pathname.split('/').filter(Boolean)[0];
  const active=Object.prototype.hasOwnProperty.call(paths,first)?first:'en';
  currentLabel.innerHTML='<img class="language-flag" src="https://flagcdn.com/w40/'+labels[active][0]+'.png" alt="" aria-hidden="true" width="20" height="14"><span>'+labels[active][1]+'</span>';
