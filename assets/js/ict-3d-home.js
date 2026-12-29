@@ -107,10 +107,12 @@
   var active=false,raf=0,elapsed=0,last=0;
   var pointer={x:0,y:0,tx:0,ty:0};
   if(!coarse&&!reduce){
-    wrap.addEventListener('pointermove',function(e){
+    window.addEventListener('pointermove',function(e){
       var r=wrap.getBoundingClientRect();
-      pointer.tx=((e.clientX-r.left)/r.width-.5)*.35;
-      pointer.ty=((e.clientY-r.top)/r.height-.5)*.22;
+      if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){
+        pointer.tx=((e.clientX-r.left)/r.width-.5)*.35;
+        pointer.ty=((e.clientY-r.top)/r.height-.5)*.22;
+      }else{pointer.tx=0;pointer.ty=0;}
     },{passive:true});
   }
   function resize(){
