@@ -13,7 +13,7 @@
 <meta name="keywords" content="forex trading education, learn forex trading, free forex course, candlestick patterns, price action trading, ICT trading, smart money concepts, liquidity trading, forex risk management, trading psychology">
 <meta name="author" content="ICT Forex Academy">
 <meta name="robots" content="index, follow">
-<link rel="canonical" href="https://ictforex.in/"><link rel="alternate" hreflang="en" href="https://ictforex.in/"><link rel="alternate" hreflang="es" href="https://ictforex.in/es/"><link rel="alternate" hreflang="ar" href="https://ictforex.in/ar/"><link rel="alternate" hreflang="x-default" href="https://ictforex.in/">
+<link rel="canonical" href="https://ictforex.in/"><link rel="alternate" hreflang="en" href="https://ictforex.in/"><link rel="alternate" hreflang="x-default" href="https://ictforex.in/">
 
 <!-- ===== FAVICON & FONTS ===== -->
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -1073,7 +1073,6 @@ body::after{
 <meta name="twitter:title" content="ICT Forex Academy | Free Forex Trading Education &amp; ICT Courses">
 <meta name="twitter:description" content="Learn forex trading with structured free lessons in candlestick patterns, price action, market structure, risk management and ICT concepts. Explore practical chart examples, trading books and advanced education.">
 <link rel="alternate" hreflang="hi-Latn" href="https://ictforex.in/hi/">
-<link rel="alternate" hreflang="fr" href="https://ictforex.in/fr/">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"EducationalOrganization","@id":"https://ictforex.in/#organization","name":"ICT Forex Academy","url":"https://ictforex.in/","description":"Online forex trading education with structured lessons, chart examples and risk-awareness resources.","sameAs":[]},{"@type":"WebSite","@id":"https://ictforex.in/#website","url":"https://ictforex.in/","name":"ICT Forex Academy","publisher":{"@id":"https://ictforex.in/#organization"},"inLanguage":"en"},{"@type":"WebPage","@id":"https://ictforex.in/#webpage","url":"https://ictforex.in/","name":"ICT Forex Academy | Free Forex Trading Education &amp; ICT Courses","description":"Learn forex trading with structured free lessons in candlestick patterns, price action, market structure, risk management and ICT concepts. Explore practical chart examples, trading books and advanced education.","isPartOf":{"@id":"https://ictforex.in/#website"},"about":{"@id":"https://ictforex.in/#organization"},"inLanguage":"en"}]}</script>
 <!-- Google Analytics 4 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-LB0VLQSH2E"></script>
@@ -1099,10 +1098,7 @@ body::after{
       <div class="language-menu" id="languageMenu" role="menu" aria-label="Website languages">
         <button type="button" class="language-option" role="menuitem" data-lang="en"><img class="language-flag" src="https://flagcdn.com/w40/gb.png" alt="" aria-hidden="true" width="20" height="14"><span>English</span><span class="language-check">✓</span></button>
         <button type="button" class="language-option" role="menuitem" data-lang="hi"><img class="language-flag" src="https://flagcdn.com/w40/in.png" alt="" aria-hidden="true" width="20" height="14"><span>Hinglish</span><span class="language-check">✓</span></button>
-        <button type="button" class="language-option" role="menuitem" data-lang="es"><img class="language-flag" src="https://flagcdn.com/w40/es.png" alt="" aria-hidden="true" width="20" height="14"><span>Español</span><span class="language-check">✓</span></button>
-        <button type="button" class="language-option" role="menuitem" data-lang="ar"><img class="language-flag" src="https://flagcdn.com/w40/sa.png" alt="" aria-hidden="true" width="20" height="14"><span>العربية</span><span class="language-check">✓</span></button>
-        <button type="button" class="language-option" role="menuitem" data-lang="fr"><img class="language-flag" src="https://flagcdn.com/w40/fr.png" alt="" aria-hidden="true" width="20" height="14"><span>Français</span><span class="language-check">✓</span></button>
-      </div>
+        </div>
     </div>
     <nav class="nav-desktop" aria-label="Main navigation">
       <a href="/" class="active">Home</a>
@@ -1534,7 +1530,7 @@ onAuthStateChanged(auth,u=>{
  const menu=document.getElementById('languageMenu');
  const currentLabel=document.getElementById('languageCurrent');
  if(!wrap||!trigger||!menu)return;
- const paths={en:'/',hi:'/hi/',es:'/es/',ar:'/ar/',fr:'/fr/'};
+ const paths={en:'/',hi:'/hi/'};
  const labels={en:['gb','English'],hi:['in','Hinglish'],es:['es','Español'],ar:['sa','العربية'],fr:['fr','Français']};
  const first=location.pathname.split('/').filter(Boolean)[0];
  const active=Object.prototype.hasOwnProperty.call(paths,first)?first:'en';
